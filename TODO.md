@@ -15,6 +15,9 @@ To finish, from a checkout of `main` on a machine with `gh auth login` done:
 
 ## Other open items
 
+- **Adopt the new tools in another_world** (`reverse_eng/`): replace its copies (`regs_replay.py`, `capture_block.py`, `fn_coverage*.py`, `memdiff.py`, `recapture.py`, `dump_image.py`, ...) by the kit versions: add `image`/`replay.classes`/async-mask entries to its `game.json` (its masks: DS:5B04, DS:367C, 0x8BA7), pass `--game another_world`, port the three game-specific forced-input spellings (`pkend-N`, `pkendx-N`) as a local hook or drop them, re-run `recapture.py --list`. Verified equal on the existing captures (verdicts of 0x1868, 0x1c14, 0x1cd4, 0x1d94, 0xd62).
+- Candidate v4: after review, `scripts/release.sh v4` (CHANGELOG has the entry as "Unreleased").
+
 - Decide the structure questions: root `CLAUDE.md` and `README.md` are new-game templates (`<game>` placeholders), which is wrong for working on the kit itself; consider a repo-level `CLAUDE.md` and keeping the template as `TEMPLATE_CLAUDE.md`. `MANIFEST.txt` goes stale once the repo is edited directly (the v2 one is kept for provenance). The 3 MB Wolfenstein 3D example sits in `port_kit/examples/wolf3d/`; decide whether it moves to a top-level `examples/`.
 - `scripts/setup.sh` downloads the prebuilt `dosbox-x-dbg` from the `tools-dosbox-x-dbg` release of hblok/keen (private). Consider republishing it as a release asset of this repo (needs the user's go-ahead; publishing is outward-facing).
 - The remote branch `claude/sleepy-wright-nu1fqj` is fully merged into `main` and can be deleted (the cloud session's proxy refused the delete).
