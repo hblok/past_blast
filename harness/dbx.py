@@ -4,7 +4,7 @@ Private Xvfb display + private control port per instance, dummy audio, no core d
         d.cmd("BPM 0000:0022"); d.run(); ... d.regs() ; d.read(seg, off, n); d.write(seg, off, value)
 Generic: nothing here knows a game. Output files of MEMDUMPBIN etc. land in `workdir` (the emulator's cwd).
 """
-import os, pty, random, signal, socket, subprocess, sys, threading, time
+import os, pty, random, re, signal, socket, subprocess, sys, threading, time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DBX = os.path.join(ROOT, "vendor", "dosbox-x-dbg")
@@ -126,6 +126,19 @@ class Dbx:
         out = self.cmd("EV " + " ".join(names))
         vals = out[-1].split() if out else []
         return {n: int(v, 16) for n, v in zip(names, vals)} if len(vals) == len(names) else None
+
+    # ---- breakpoints
+    def bp_delete_at(self, phys_addrs):
+        """Delete every breakpoint whose physical address (seg*16+off) is in phys_addrs; returns how many. BPLIST numbers are HEX (`DD.` = entry 221,
+        `0A.` = 10) and BPDEL takes that same token verbatim. Parsing it as decimal skips every entry with a letter and deletes the WRONG breakpoint for
+        indices >= 10 (found in the another_world run; the old capture.py worked only because it has fewer than 10). Deleting from the end keeps the numbers valid."""
+        n = 0
+        for line in reversed(self.cmd("BPLIST")):
+            p = line.split()
+            if len(p) >= 3 and p[1] == "BP" and p[0].endswith(".") and re.fullmatch(r"[0-9A-Fa-f]+", p[0][:-1]):
+                seg, off = (int(x, 16) for x in p[2].split(":"))
+                if (seg * 16 + off) & 0xFFFFF in phys_addrs: self.cmd("BPDEL " + p[0][:-1]); n += 1
+        return n
 
     # ---- memory
     def read(self, seg, off, n, name="rd.bin"):

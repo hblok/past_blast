@@ -134,11 +134,7 @@ class Capture:
 
     def finish(self, d):
         self.done = True; self.active = False
-        for line in reversed(d.cmd("BPLIST")):                     # delete our breakpoints (entry + returns), keep the frame hook (the run finishes this frame)
-            parts = line.split()
-            if len(parts) >= 3 and parts[1] == "BP" and parts[0][:-1].isdigit():
-                seg, off = (int(x, 16) for x in parts[2].split(":"))
-                if (seg * 16 + off) & 0xFFFFF == self.phys or (seg * 16 + off) & 0xFFFFF in self.bps: d.cmd(f"BPDEL {int(parts[0][:-1])}")
+        d.bp_delete_at(set(self.bps) | {self.phys})                # delete our breakpoints (entry + returns), keep the frame hook (the run finishes this frame)
 
 
 def reindex(out):

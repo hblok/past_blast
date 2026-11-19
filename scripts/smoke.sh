@@ -8,6 +8,18 @@ for f in scripts/*.sh scripts/*/*.sh; do bash -n "$f"; done
 python3 harness/script.py >/dev/null
 sh port_kit/selftest.sh >/dev/null
 python3 harness/replay.py --help >/dev/null
+# BPLIST/BPDEL numbers are HEX: a fake debugger with 300 breakpoints must lose exactly the wanted ones (the decimal parse deleted the wrong entries)
+python3 -B - <<'PY'
+import sys; sys.path.insert(0, "harness"); from dbx import Dbx
+bps = {n: 0x1000 + n for n in range(300)}                     # BPLIST number -> physical address (offset in segment 0)
+class Fake(Dbx):
+    def __init__(self): pass
+    def cmd(self, c, timeout=30):
+        if c == "BPLIST": return [f"{n:X}. BP 0000:{a:04X}" for n, a in sorted(bps.items())]
+        n = int(c.split()[1], 16); bps.pop(n); return []        # BPDEL takes the hex token; later numbers do not shift in this fake
+f = Fake(); want = {0x1000 + 10, 0x1000 + 221, 0x1000 + 299}
+assert f.bp_delete_at(want) == 3 and not want & set(bps.values()) and len(bps) == 297, "bp_delete_at"
+PY
 python3 harness/compare.py --help >/dev/null
 find . -name __pycache__ -prune -exec rm -rf {} +
 echo "smoke ok"
