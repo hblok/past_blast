@@ -1,16 +1,17 @@
 # harness
 
-Library `dbx.py` (debugger driver), recorder `run.py`, input scripts `script.py`, diff `compare.py`, screen capture `ega.py`, function capture `capture.py`. Per-game data in `games/<game>/`. History and numbers: `LESSONS.md` (M3.x, M6.2a).
+Library `dbx.py` (debugger driver), recorder `run.py`, input scripts `script.py`, diff `compare.py`, screen capture `ega.py`, function capture `capture.py`, block capture `capture_block.py`, register-ABI replay `regs_replay.py` (shared helpers `capkit.py`). Per-game data in `games/<game>/`. History and numbers: `LESSONS.md` (M3.x, M6.2a).
 
 ## Layout and adding a game (M7.2)
 
-Generic (no game names in the code): `dbx.py`, `run.py`, `script.py`, `compare.py`, `ega.py`, `capture.py`, `replay.py`, `shim.h`. Every script takes `--game <name>` (default `mygame`; `HARNESS_GAME` sets the default for `replay.py`). Everything per game lives in `harness/games/<game>/`:
+Generic (no game names in the code): `dbx.py`, `run.py`, `script.py`, `compare.py`, `ega.py`, `capture.py`, `capture_block.py`, `replay.py`, `regs_replay.py`, `capkit.py`, `shim.h`, `regs.h`. Every script takes `--game <name>` (default `mygame`; `HARNESS_GAME` sets the default for `replay.py`, `regs_replay.py` and `capture_block.py`). Everything per game lives in `harness/games/<game>/`:
 
     game.json            cycles, load_segment, exes (path, rundir, dos_cmd, frame_hook cs/ip/ds/signature, state_map), keyboard (table addr, stride,
                          scancodes, last_scan), startups (recipes), replay (below)
     <exe>.state.json     state map: fields to record, compare_mask, align.write, clock_lock, expect checks
     scenarios/*.txt      input scripts (frame: +Key -Key shot set:OFF=HEX end)
-    replay/              per-function tweaks: <off>.h, <off>[_ghidra].patch, <off>.poison, linked.txt (bottom-up callees)
+    replay/              per-function tweaks: <off>.h, <off>[_ghidra].patch, <off>.poison, linked.txt (bottom-up callees);
+                         register-ABI models for regs_replay.py: <off>.c, <off>.mut (mutants), <off>.flags (compare FLAGS)
 
 `game.json` "replay" section (read by replay.py and capture.py): `functions_csv` (columns image_offset,size,name,...), `globals_csv`, `structs_h`, `decomp_dir`, `ghidra_dir`, `tweaks_dir`, `ghidra_ds` (Ghidra's data segment, for `DAT_xxxx_yyyy` names), `struct_sizes` (static_assert per struct), `struct_guard` (include guard of structs_h), `csv_types` / `label_types` (game struct names for globals.csv types and for labelling diffs), `async_mask` (bytes that change asynchronously: BIOS tick, timer words).
 
@@ -58,6 +59,20 @@ Limits (all reported as failure or `untestable`, never hidden): callees are not 
 - `REPLAY_COV=1` adds gcov line/branch coverage of the function under test; `--src-dir DIR` replays a fixed copy; tweak patches can be source-specific (`<off>_ghidra.patch`); poison lines may be relative to a near-pointer argument (`arg0+0x38 2`).
 - Inputs that gameplay never produces: script item `set:OFF=HEX` (DGROUP write at a frame, state injection, e.g. score near a threshold) and `capture.py --entry-set OFF=HEX` (write at each captured entry before the dump, input perturbation). Both keep each capture self-consistent; say so in the scenario header.
 - Converter: file-level `#define`s used by a body are carried along; `far *` data pointers in bodies are host pointers (`MK_FP` = `FP`); comments are stripped before the callee scan.
+
+## regs_replay.py + capture_block.py: register-ABI routines and blocks (from the Another World run)
+`replay.py` assumes Borland cdecl (stack arguments, caller pops). Assembler-style or small-model code (arguments in registers, flag results, DS == SS, routines that end in a `jmp`) needs this pair:
+
+    python3 harness/capture_block.py --fn 0x01bfb --end 0x01a93 --script S.txt -n 20 --every 3 [--entry-set es:di+1=12,reg:AL=0A] [--callsite 0x1c8e:0x1c91]   # blocks: entry -> first arrival at --end
+    python3 harness/capture.py --fn 0x01868 --ret near ...                                                                                               # whole routines (as before)
+    python3 harness/regs_replay.py 0x01bfb [0x01c14 ...] [--cov]      # replay/<off>.c (+ .mut, .flags) vs captures/<off>/
+
+- The model is hand-written C from the disassembly (`void fn(R*r, uint8_t*m)`, `regs.h`: registers, `DB/DW/ESB/ESW` memory macros, `CALLEE(site)`, `exit_ip`). Ghidra output is rarely usable for register ABIs (`in_AX`, `unaff_*`). The driver compares ALL registers and the whole 640 KB, minus the dead stack and `game.json` `replay.async_mask` (BIOS tick, timer counters; `["DS", lo, hi, name]` entries are offsets in the capture's DS).
+- Verdicts as in replay.py: strong = something changed, mutants exist, all killed; a survivor names the missing input. `--cov` prints gcov lines and BRANCHES (a one-line `if (x) {...}` is 100% of the lines although the body never ran: read the branches).
+- Forced inputs (`--entry-set`, `capkit.py`): `OFF=HEX` (DS:OFF), `es:di+N=HEX` (any register pair), `OFF@+N=HEX` (segment held in the word DS:OFF), `reg:AX=HEX` (a register). They lift weak survivors (a boundary value no caller passes, an error path) but a verdict that needs one is valid for that input only: say so in the tally. Warping into other parts or levels (injected scenarios) is the other lever; label those too.
+- Recorded-effect callees (`--callsite SITE:AFTER`, image offsets of the call instruction and of the address after it): registers before/after and the sparse memory delta go to `<n>.callees.json`; `CALLEE(0xSITE)` in the model checks the registers it passes against the original's and applies the original's effect. A call the original did not make, or one it made that the model skipped, is a FAIL. (`capture.py --callees` is the older stack-argument form for replay.py.)
+- A capture of a hot block (an interpreter opcode handler runs thousands of times a frame) needs `--every K`; identical before-images are skipped. Captures are regenerated from a manifest with `scripts/recapture.py` (see its docstring).
+- No emulator needed to test the driver: `python3 harness/selftest/regs_selftest.py`.
 
 ## Added on the second game (Wolfenstein 3D, 2026-10): what a new game config can now use
 - `vga.py` (video): `game.json` `"video": "vga"` selects it; mode 13h and unchained "mode X" (4 planes, CRTC start/stride), palette from the DAC with caching. `ega.py` stays the default.

@@ -1,0 +1,4 @@
+r->BX > 3=>r->BX > 2
+r->AX + 1=>r->AX + 2
+DW(0x10) + r->AX=>DW(0x10) - r->AX
+CALLEE(0x20);=>;

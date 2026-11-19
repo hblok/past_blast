@@ -12,7 +12,7 @@ import sys
 sys.dont_write_bytecode = True
 import argparse, csv, glob, gzip, hashlib, json, os, signal, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import run
+import run, capkit
 from dbx import ROOT
 
 REGS = ("AX", "BX", "CX", "DX", "SI", "DI", "BP", "SP", "IP", "CS", "DS", "ES", "SS", "FLAGS")
@@ -77,7 +77,7 @@ class Capture:
             if f < self.from_frame: return                         # --from-frame: skip entries before the window (not counted, so --every counts from the window start)
             self.calls += 1
             if (self.calls - 1) % self.every: return
-            for o, h in self.entry_set: d.cmd("SM %04X:%04X %s" % (self.ds, o, " ".join("%X" % x for x in h)))   # input perturbation (--entry-set)
+            capkit.apply_entry_set(d, self.ds, self.entry_set)         # input perturbation (--entry-set)
             regs = d.regs(*REGS); mem = self.mem(d)
             sp, ss = regs["SP"], regs["SS"]; a = ss * 16 + sp
             rip = mem[a] | mem[a + 1] << 8; rcs = (mem[a + 2] | mem[a + 3] << 8) if self.ret == "far" else regs["CS"]
@@ -173,7 +173,7 @@ def main():
     ap.add_argument("--ret", default="auto", choices=("auto", "near", "far"), help="return kind; auto = last byte of the function per blind/functions.csv, else far")
     ap.add_argument("--out", default=os.path.join(ROOT, "captures")); ap.add_argument("--game", default="mygame"); ap.add_argument("--exe", default="ref")
     ap.add_argument("--callees", default="", help="comma list of image offsets: record their effects inside each target call (<n>.callees.json, replay.py recorded-effect stubs)")
-    ap.add_argument("--entry-set", default="", help="comma list OFF=HEX: write DGROUP bytes at each captured entry BEFORE the dump (input perturbation: "
+    ap.add_argument("--entry-set", default="", help="comma list TARGET=HEX (OFF = DS:OFF, es:di+N, OFF@+N, reg:AX; see capkit.py): write bytes at each captured entry BEFORE the dump (input perturbation: "
                     "makes inputs the game never produces by itself, e.g. timecount != lasttimecount; the capture stays self-consistent, the run after it is perturbed)")
     ap.add_argument("--from-frame", type=int, default=0, help="ignore target entries before this frame (reach a late event without storing every call)")
     ap.add_argument("--startup", default="level1"); ap.add_argument("--deadline", type=int, default=900)
@@ -183,7 +183,7 @@ def main():
     FUNCS_CSV = os.path.join(ROOT, G["replay"]["functions_csv"])
     img = parse_fn(a.fn, ls); scen = os.path.splitext(os.path.basename(a.script))[0]
     cap = Capture(img, ls, a.n, a.every, a.ret, a.out, G, [(parse_fn(c[:-2], ls), "n") if c.endswith(":n") else parse_fn(c, ls) for c in a.callees.split(",") if c],
-                  [(int(x.split("=")[0], 16), bytes.fromhex(x.split("=")[1])) for x in a.entry_set.split(",") if x])
+                  capkit.parse_entry_set(a.entry_set))
     cap.from_frame = a.from_frame
     t0 = time.time()
     run_dir, man = run.main(["--game", a.game, "--exe", a.exe, "--startup", a.startup, "--script", a.script, "--deadline", str(a.deadline),
