@@ -5,12 +5,14 @@ cd "$(dirname "$0")/.."
 python3 -m py_compile harness/*.py harness/selftest/*.py scripts/*.py port_kit/py/*.py port_kit/examples/wolf3d/tools/*.py port_kit/examples/wolf3d/checks/*.py
 for f in port_kit/js/*.mjs port_kit/js/*.js port_kit/examples/*.mjs port_kit/examples/wolf3d/*/*.mjs port_kit/examples/wolf3d/port_src/*.js; do node --check "$f"; done
 for f in scripts/*.sh scripts/*/*.sh; do bash -n "$f"; done
+command -v shellcheck >/dev/null && shellcheck -S error scripts/*.sh scripts/*/*.sh   # optional: apt shellcheck (setup.sh WITH_EXTRAS=1)
 python3 harness/script.py >/dev/null
 sh port_kit/selftest.sh >/dev/null
 python3 harness/replay.py --help >/dev/null
 python3 harness/regs_replay.py --help >/dev/null
 python3 harness/capture_block.py --help >/dev/null
 python3 -B harness/selftest/regs_selftest.py >/dev/null
+python3 -B scripts/selftest_analysis.py >/dev/null
 # BPLIST/BPDEL numbers are HEX: a fake debugger with 300 breakpoints must lose exactly the wanted ones (the decimal parse deleted the wrong entries)
 python3 -B - <<'PY'
 import sys; sys.path.insert(0, "harness"); from dbx import Dbx

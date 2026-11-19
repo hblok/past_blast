@@ -73,8 +73,17 @@
     "BIOS tick"
    ]
   ],
-  "other_segments": {}
+  "other_segments": {},
+  "classes": [],
+  "classes_comment": "optional, for scripts/classify_unreached.py: [{\"evidence\": \"regex on the function row's evidence\", \"class\": \"name\"}, {\"range\": [\"0x2f00\", \"0x3fff\"], \"class\": \"name\"}]"
  },
  "video": "ega",
- "data_files": []
+ "data_files": [],
+ "image": {
+  "comment": "Raw program image dumped from the RUNNING game (scripts/dump_image.py): code segment at offset 0, data segment after it. Read by scripts/kitcfg.py (call_targets, indirect_targets, leaf_candidates, port_io, classify_unreached ...).",
+  "file": "analysis/image_f0.bin",
+  "segment": "0x0000",
+  "code_end": "0x0000",
+  "data_base": "0x0000"
+ }
 }

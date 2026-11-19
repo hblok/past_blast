@@ -6,7 +6,7 @@ Source of the **past_blast** kit: a game-independent toolkit for AI-driven rever
 |---|---|
 | `plans/` | workflow, multi-agent protocol, lessons from two games, port method, transfer plan |
 | `harness/` | oracle harness (DOSBox-X debugger driver, capture/replay/compare); per-game data in `harness/games/<game>/` |
-| `scripts/` | environment setup, emulator, Ghidra/Reko, comms; `smoke.sh` checks the kit, `release.sh` builds a release tarball |
+| `scripts/` | environment setup, emulator, Ghidra/Reko, image analysis, coverage, comms (`scripts/README.md`); `smoke.sh` checks the kit, `release.sh` builds a release tarball |
 | `comms/` | git-based message board for parallel agent sessions |
 | `port_kit/` | reimplementation helpers plus the complete Wolfenstein 3D port as a worked example |
 
