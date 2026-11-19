@@ -4,7 +4,7 @@ Source of the **past_blast** kit: a game-independent toolkit for AI-driven rever
 
 | Path | What |
 |---|---|
-| `plans/` | workflow, multi-agent protocol, lessons from two games, port method, transfer plan |
+| `plans/` | workflow, multi-agent protocol, lessons from three games, port method, notes for bytecode-VM games and sound, transfer plan |
 | `harness/` | oracle harness (DOSBox-X debugger driver, capture/replay/compare); per-game data in `harness/games/<game>/` |
 | `scripts/` | environment setup, emulator, Ghidra/Reko, image analysis, coverage, comms (`scripts/README.md`); `smoke.sh` checks the kit, `release.sh` builds a release tarball |
 | `comms/` | git-based message board for parallel agent sessions |

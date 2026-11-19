@@ -10,7 +10,7 @@ Read this before starting game N+1. Facts about a game (addresses, tables) do no
 5. **Keep the process boring and complete.** Write each lesson the moment you learn it, commit each step, push when done, include in the repo everything the running thing reads. (Section 9.)
 
 ## 1. Environment and the original
-- Use the DOSBox-X build with the heavy debugger (`--enable-debug=heavy`); the apt package has none. Run headless under Xvfb with a hard `timeout` on every emulator run. Never `tmux kill-server`; never `pkill -f '<pattern>'` from a shell whose own command line contains the pattern (it kills that shell, exit 144: use a pid file).
+- Use the DOSBox-X build with the heavy debugger (`--enable-debug=heavy`); the apt package is not enough (Debian's 2026.01.02 has a debugger option but no `mcp_server` control channel, so `harness/dbx.py` cannot drive it; it is fine for plain play and screenshots). Run headless under Xvfb with a hard `timeout` on every emulator run. Never `tmux kill-server`; never `pkill -f '<pattern>'` from a shell whose own command line contains the pattern (it kills that shell, exit 144: use a pid file).
 - Check LZEXE/PKLITE first (`unlzexe.py` from the kit handled both games). The retail data of a "shareware" archive may not be shareware: look at the files and the game's own text.
 - Installers (De-ICE, PKSFX self-extractors) are scriptable with xdotool; a kill-after-3-seconds harness can interrupt an extraction midway (data present, exe missing): check that the exe exists.
 - **The harness runs without a sound card, so the original is in PC speaker mode.** That changes sound durations and priorities, and through them RNG consumption (a face-animation routine returned early while a sound played). A real player's configuration differs: sound configuration is hidden state of the oracle.
@@ -86,3 +86,39 @@ Full recipe in `plans/port_method.md`. The lessons that generalise:
 - `git add -A` in a repo that holds someone else's untracked work commits it (3904 files of recordings): add named paths.
 - Report status in a few words during long work; long recordings run in the background with a notification, parallel where independent.
 - Hypotheses are labelled; "it ran" is not evidence.
+
+## 10. Third game (Another World, a bytecode VM): what it added
+Sources: `reverse_eng/LESSONS.md` and `port/LESSONS.md` of that repo (~100 dated entries). Method notes: `bytecode_vm_games.md`, `sound_oracle.md`. New kit tools it produced: `harness/regs_replay.py`, `harness/capture_block.py`, `scripts/` image analysis, coverage, `memdiff.py`, `recapture.py` (`scripts/README.md`).
+
+**Environment and hooks**
+- A self-unpacking exe (DIET, PKLITE, LZEXE) needs no unpacker for the oracle: it runs unmodified. For Ghidra, DUMP THE RUNNING IMAGE at the first frame hook (`scripts/dump_image.py`; segment values inside are runtime values, no relocations). Validate any later static unpacker by comparing with this dump, not by size.
+- Do not assume the video mode. `vga` was an unchecked guess that produced garbled screenshots; the game was 16-colour planar EGA-style (4 planes, CRTC start-address flips). A screenshot from the X window (not the VGA read-out) tells you which decoder is right.
+- A clock-derived RNG seed that is read AFTER a start-up prompt cannot be reached by `boot_patches` (they run before any key; the attempt hung until the step timeout). Inject the seed at frame 0 with a scenario `set:` line; the frame-0 record then differs between runs in that one word, all later frames are equal.
+- Full-memory diffs (`scripts/memdiff.py`) of two runs showed only asynchronous bytes: BIOS tick, timer prescale parity, the timer counter, dead stack, two bytes below the load segment. Put those in `game.json` `replay.async_mask`. When one byte differs, compute its address from the START of the dump blob before theorising: a "hidden state" residual (DS:5B1E) was really the timer counter at DS:5B04 (the blob started at DS:5AEA, index 26), found only a day later.
+- Programs may redirect their own DOS calls (`int 1` carried the DOS function in AH in the dump): do not read an odd `int N` as a debug trap.
+
+**Static analysis**
+- A raw image has no entry point: Ghidra finds 0 functions. Seed from `E8` call targets plus the targets of indirect tables (handler tables reached by `jmp [bx+TABLE]`, function-pointer slots, every `mov [slot],imm` that fills them: a slot can hold two alternative sets, e.g. two video back-ends, of which the dump shows one). A third of the seeds fail (mid-instruction, data); some rows that succeed are TAILS of larger routines: check for a preceding `ret` before treating a row as a function (a "function" with 13 calls pending that never returns is a fragment).
+- Recovered structs: a static assert plus a data check against the real files before committing (an 18-byte guess failed, the 20-byte record satisfied "offsets consecutive, sum == file size, packed <= size, terminator entry").
+
+**Verification**
+- A register-ABI program (assembler style, small model, flag results) does not fit a cdecl replay driver. Hand-write C from the disassembly (Ghidra's `in_AX`/`unaff_*` output is not usable) and compare ALL registers and the whole 640 KB (`regs_replay.py`). Routines that end in `jmp` need block capture; routines that call others need recorded-effect callees (`capture_block.py --callsite`).
+- Forced inputs lift weak verdicts: a register value (`reg:AL`), operand bytes (`es:di+N`), a flag word. Label every verdict that needed one ("valid for that input only"); a warp (jump to a later part/level) is the other lever and must be labelled too. A boundary mutant (`<` vs `<=`) survives until a capture sits exactly on the boundary: that is a finding, not noise.
+- Read BRANCH coverage, not line coverage: a one-line `if (x) {...}` is 100% of the lines when the body never ran.
+- Survivors that are equivalent on all VALID data (a check that can only matter for a >= 64 KB resource when the biggest is 65230 bytes) are classified and left; do not chase them.
+- Function coverage from frame 0 has a blind spot: everything run before the first frame hook (start-up, init) counts as unreached. `fn_coverage_live.py` starts the breakpoints before the program does (62 of the first 103 entries ran before frame 0).
+- When gameplay executes the same function entries as the intro (here: 74 of 248, no new ones in the whole game), executable verification has hit diminishing returns: the game is data. Switch to the data tracks (`bytecode_vm_games.md`).
+- Capture sets must be reproducible: keep a manifest (`recapture.py`: tool, args, provenance natural/warp/forced), since `captures/` is gitignored and a clean clone has none.
+
+**Port and fixtures**
+- Oracle evidence kept in untracked `runs/` is gone in a clean clone: every check that must run from the repo needs the recordings committed as gzipped fixtures with a `PROVENANCE.md` (scenario, commit, exe, sound mode, clock lock, command).
+- Checks that pass on real data only exercise real data: add differential checks on random-but-VALID inputs (8,127 random operations built from real polygon data; 60 synthetic sound modules). Reject inputs the original never sees (self-referencing hierarchies recurse without bound).
+- A port that can start anywhere needs presets for the variables earlier parts would have set, and a watchdog on the frame loop ("N passes without a blit": the original hangs the same way, the port should say why). A save state is small when the engine is small: tables + pages + pointers + palette; when positioning a scenario driver after a load, replay only the KEY events, never the `set:` pokes (a poke of the part-request word re-requests a part load).
+- Alignment conventions are written once per game: engine step n = oracle hook n; the screenshot at hook N shows the page BEFORE that blit's flip; a palette request of record f is applied by the blit of record f; the first record is after one logic step.
+- Where a check shows isolated differing pixels (26-28 per frame), the pictures may be right and the renderer wrong: a special-case path (here: polygons of height 1, which ignore the zoom) that the generic walker only matches at zoom 64.
+- A headless browser (Playwright + Chromium) runs from the sandbox with software GL: use it for console errors (a favicon 404 counts: `<link rel="icon" href="data:,">`), for audio (see `sound_oracle.md`) and for relative timing only.
+
+**Process**
+- The generic harness lagged behind: a request to its "owner" for a register-ABI mode went unanswered and a game-local driver was built, which is why these tools reached the kit only after the game. When a game needs something generic, add it to the kit repo directly (it is the source of truth now), with a self-test, and keep the game-local part to data.
+- Parallel forks (one per track, own worktree, own new files, commit and push often) lost uncommitted work when the account's usage window ended (forks died four times in one night; a coordinator loop resumed them). Commit partial work before every long step; a worktree's untracked files are not safe.
+- A tool's output can be wrong in a way that only looks like a hang: check the return kind before blaming the hot path (kit lesson) and, new, check whether a breakpoint number was parsed in the wrong base.
