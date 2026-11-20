@@ -12,9 +12,7 @@ name = game_name(); ap = argparse.ArgumentParser(); ap.add_argument("--startup",
 a = ap.parse_args(); G, _ = load_game(name); X = G["exes"]["ref"]; H = X["frame_hook"]; cs, ip, ds = (int(H[k], 16) for k in ("cs", "ip", "ds")); N = int(a.size, 0)
 with Dbx(str(ROOT / X["rundir"]), str(ROOT / "runs" / "dump_image"), cycles=G["cycles"], deadline=180, autoexec=X["dos_cmd"]) as d:
     d.cmd(f"BP {cs:04X}:{ip:04X}"); d.run()
-    for st in G["startups"][a.startup]["steps"]:
-        if st[0] == "wait": time.sleep(st[1])
-        elif st[0] == "key": d.xdo("key", "--delay", "150", st[1])
+    d.run_steps(G["startups"][a.startup]["steps"], G.get("mouse"))
     d.step(known={cs * 16 + ip}); r = d.regs("CS", "IP", "DS"); assert r == {"CS": cs, "IP": ip, "DS": ds}, r
     img = bytearray()
     for k in range((N + 0xFFFF) // 0x10000): img += d.read(cs + 0x1000 * k, 0, 0x10000, f"i{k}.bin")

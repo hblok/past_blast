@@ -4,7 +4,7 @@ Library `dbx.py` (debugger driver), recorder `run.py`, input scripts `script.py`
 
 ## Layout and adding a game (M7.2)
 
-Generic (no game names in the code): `dbx.py`, `run.py`, `script.py`, `compare.py`, `ega.py`, `capture.py`, `capture_block.py`, `replay.py`, `regs_replay.py`, `capkit.py`, `shim.h`, `regs.h`. Every script takes `--game <name>` (default `mygame`; `HARNESS_GAME` sets the default for `replay.py`, `regs_replay.py` and `capture_block.py`). Everything per game lives in `harness/games/<game>/`:
+Generic (no game names in the code): `dbx.py`, `run.py`, `script.py`, `compare.py`, `ega.py`, `capture.py`, `capture_block.py`, `replay.py`, `regs_replay.py`, `capkit.py`, `shim.h`, `regs.h`. Every script takes `--game <name>` (default `dune2`; `HARNESS_GAME` sets the default for `replay.py`, `regs_replay.py` and `capture_block.py`). Everything per game lives in `harness/games/<game>/`:
 
     game.json            cycles, load_segment, exes (path, rundir, dos_cmd, frame_hook cs/ip/ds/signature, state_map), keyboard (table addr, stride,
                          scancodes, last_scan), startups (recipes), replay (below)
@@ -83,3 +83,9 @@ Limits (all reported as failure or `untestable`, never hidden): callees are not 
 - `replay.py`: `g_BX` register inputs, Ghidra `_DAT_` (4-byte overlays), `undefined2` derefs, string symbols, `other_segments` for data outside DGROUP, call-site argument-count check for callee stubs, port I/O / interrupt functions reported UNTESTABLE instead of a build failure.
 - Scenarios are `frame: +Key -Key shot set:OFF=HEX` lines; several lines with the same frame number are merged. `set:` lines inject state (level warp, snap the player to a tile centre, give weapon/ammo): label such scenarios as injected.
 - Do not poll with `sleep` loops: run foreground commands with a hard `timeout`, or background jobs and wait for the completion notification.
+
+## Added on the fourth game (Dune II, 2026-11): ticked start-up, pointer fields, multi-function captures
+- `game.json` `startup_clock` {seg, off, hz, hook}: run.py / memdiff.py / sample_stack.py drive the start-up recipe on the game's own tick counter (`Dbx.run_ticked`): waits become ticks, X events are sent while halted at the hook stop of their tick (keys and buttons survive a halt, pointer MOTION does not: mouse moves write the game's own position words, `mouse.state`, plus a wall-clock pointer move 0.5 s before). The recipe then ends halted at a hook stop, so frame 0 does not depend on wall clock. `--startup-shots DIR` = a screenshot per event (recipe debugging).
+- Dbx defaults (determinism, LESSONS): no BREAK at start (`start_nobreak`), the X pointer parked outside the window, DOSBox-X disk rate limits off (`extra_conf`); `break_start` (-break-start) is available. Never BREAK inside a run that must be deterministic: a breakpoint set while running is armed by the next RUN.
+- State map: `via` fields (DS offset of a far pointer the game keeps; resolved at frame 0) for heap tables; types `hex[n]` (raw bytes as hex: object lists) and `sha[n]` (a 16-hex hash: big tables, a divergence detector); `frame0_write` [{addr, hex}] = a canonical start state written BEFORE frame 0 is recorded (Dune II: both RNG states). `run.py --dump 0,40` = the whole 1 MB at those frames (gzip).
+- `capture.py --fn A,B@K,...`: several functions in one run (`Multi`; @K = every K-th call of that one): the start-up is the expensive part.

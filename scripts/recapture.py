@@ -9,7 +9,7 @@ Parallel runs are fine (each emulator is deterministic); keep --jobs <= 4."""
 import argparse, glob, shutil, subprocess
 from kitcfg import *
 ap = argparse.ArgumentParser(); ap.add_argument("--manifest", default="analysis/capture_manifest.json"); ap.add_argument("--routine", action="append"); ap.add_argument("--jobs", type=int, default=2)
-ap.add_argument("--dry", action="store_true"); ap.add_argument("--list", action="store_true")
+ap.add_argument("--dry", action="store_true"); ap.add_argument("--list", action="store_true"); ap.add_argument("--reuse", action="store_true", help="do not rerun entries whose stage dir already holds captures (merge only)")
 argv = sys.argv[1:]; name = game_name(argv); a = ap.parse_args(argv); man = json.load(open(ROOT / a.manifest))["routines"]
 for r in (a.routine or sorted(man)):
     ents = man[r]["entries"]
@@ -17,11 +17,12 @@ for r in (a.routine or sorted(man)):
         for e in ents: print(r, e["id"], e["provenance"], "REGENERABLE" if e.get("args") else "legacy", "-", e.get("note", ""))
         continue
     fn5 = r.replace("0x", "").zfill(5); stage = ROOT / "captures_stage" / fn5; out = ROOT / "captures" / fn5; todo = [e for e in ents if e.get("args")]; procs = []
+    staged = lambda e: bool(glob.glob(f'{stage}/{e["id"]}/{fn5}/*.regs.json'))
     def launch(e):
         cmd = f'{sys.executable} {ROOT}/harness/{e["tool"]}.py {e["args"]} --game {name} --out {stage}/{e["id"]}'
         print("RUN", cmd, flush=True)
         return None if a.dry else subprocess.Popen(cmd, shell=True, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-    pending = list(todo)
+    pending = [e for e in todo if not (a.reuse and staged(e))]
     while pending or procs:
         while pending and len(procs) < a.jobs: procs.append(launch(pending.pop(0)))
         procs = [p for p in procs if p is not None and p.poll() is None]

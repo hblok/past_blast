@@ -137,6 +137,21 @@ class Capture:
         d.bp_delete_at(set(self.bps) | {self.phys})                # delete our breakpoints (entry + returns), keep the frame hook (the run finishes this frame)
 
 
+class Multi:
+    """Several functions in ONE run (the start-up is the expensive part: a ticked Dune II start-up takes ~3.5 min): one Capture per function, each stop goes to the captures whose
+    breakpoints include it (entry or one of its pending returns; each checks SP itself, so a function called inside another's capture is fine)."""
+    def __init__(self, caps): self.caps = caps
+    active = property(lambda self: any(c.active for c in self.caps))
+    done = property(lambda self: all(c.done for c in self.caps))
+    bps = property(lambda self: set().union(*(c.bps for c in self.caps if not c.done)))
+    def install(self, d, ds):
+        for c in self.caps: c.install(d, ds)
+    def handle(self, d, r, f):
+        ph = (r["CS"] * 16 + r["IP"]) & 0xFFFFF
+        for c in self.caps:
+            if not c.done and ph in c.bps: c.handle(d, r, f)
+
+
 def reindex(out):
     idx = {}
     for m in sorted(glob.glob(os.path.join(out, "*", "meta.json"))):
@@ -181,14 +196,22 @@ def main():
     for sig in (signal.SIGTERM, signal.SIGHUP): signal.signal(sig, lambda *_: sys.exit(128 + 15))   # `timeout` / closed terminal: unwind through Dbx.__exit__ so the emulator and Xvfb die with us (SIGKILL cannot be caught)
     G = json.load(open(os.path.join(ROOT, "harness", "games", a.game, "game.json"))); ls = int(G["load_segment"], 16)
     FUNCS_CSV = os.path.join(ROOT, G["replay"]["functions_csv"])
-    img = parse_fn(a.fn, ls); scen = os.path.splitext(os.path.basename(a.script))[0]
-    cap = Capture(img, ls, a.n, a.every, a.ret, a.out, G, [(parse_fn(c[:-2], ls), "n") if c.endswith(":n") else parse_fn(c, ls) for c in a.callees.split(",") if c],
-                  capkit.parse_entry_set(a.entry_set))
-    cap.from_frame = a.from_frame
+    scen = os.path.splitext(os.path.basename(a.script))[0]; caps = []
+    for spec in a.fn.split(","):                                     # --fn A,B@K,...: several functions in one run (Multi); @K = every K-th call of that one
+        f, _, ev = spec.partition("@")
+        cap = Capture(parse_fn(f, ls), ls, a.n, int(ev or a.every), a.ret, a.out, G, [(parse_fn(c[:-2], ls), "n") if c.endswith(":n") else parse_fn(c, ls) for c in a.callees.split(",") if c],
+                      capkit.parse_entry_set(a.entry_set))
+        cap.from_frame = a.from_frame; caps.append(cap)
     t0 = time.time()
     run_dir, man = run.main(["--game", a.game, "--exe", a.exe, "--startup", a.startup, "--script", a.script, "--deadline", str(a.deadline),
-                             "--out", os.path.join(a.out, f"{img:05x}", "_run")], extra=cap)
+                             "--out", os.path.join(a.out, f"{caps[0].img:05x}", "_run")], extra=caps[0] if len(caps) == 1 else Multi(caps))
     wall = time.time() - t0
+    for cap in caps: write_meta(cap, a, ls, scen, run_dir, man, wall)
+    reindex(a.out)
+
+
+def write_meta(cap, a, ls, scen, run_dir, man, wall):
+    img = cap.img
     name = ""
     try: name = next(r["name"] for r in csv.DictReader(open(FUNCS_CSV)) if int(r["image_offset"], 16) == img)
     except StopIteration: pass
@@ -196,13 +219,12 @@ def main():
     meta = {"image_offset": f"0x{img:05x}", "name": name, "exe": a.exe, "exe_md5": man["exe_md5"], "load_segment": ls, "entry_seg_off": f"{cap.seg:04x}:{cap.off:04x}",
             "runtime": {"CS": cap.seg, "DS": cap.ds, "SS": cap.ds, "note": "SS==DS==DGROUP (medium model); CS = function's code segment; per-capture values in <n>.regs.json"},
             "ret_kind": cap.ret, "scenario": scen, "scenario_text": open(a.script).read(), "startup": a.startup, "cycles": man["cycles"], "run_dir": os.path.relpath(run_dir, ROOT),
-            "count": cap.stored, "calls_seen": cap.calls, "every": a.every, "skipped_identical_before": cap.dups, "nested_captures": cap.nested, "unreturned": len(cap.pending), "frames": cap.frames,
+            "count": cap.stored, "calls_seen": cap.calls, "every": cap.every, "skipped_identical_before": cap.dups, "nested_captures": cap.nested, "unreturned": len(cap.pending), "frames": cap.frames,
             "memory": "0000:0000..9FFFF (655360 bytes), gzip", "wall_s_total": round(wall, 1),
             "s_per_capture_entry": round(sum(cap.t_entry) / max(1, len(cap.t_entry)), 2), "s_per_capture_return": round(sum(cap.t_ret) / max(1, len(cap.t_ret)), 2),
             "bytes_per_capture": round(sum(sizes) / max(1, cap.stored)), "dir_bytes": sum(sizes),
             "callees_recorded": [f"0x{c:05x}" for c in cap.cent.values()]}
     json.dump(meta, open(os.path.join(cap.dir, "meta.json"), "w"), indent=1)
-    reindex(a.out)
     print(json.dumps({k: meta[k] for k in ("image_offset", "name", "ret_kind", "count", "calls_seen", "skipped_identical_before", "nested_captures", "unreturned", "s_per_capture_entry", "s_per_capture_return", "bytes_per_capture", "wall_s_total")}))
 
 

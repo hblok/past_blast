@@ -4,7 +4,7 @@
    m = the 640 KB conventional memory image. Physical address = seg*16+off (wraps at 1 MB; the image is 0xA0000 long: callers must stay below).
    The routine does NOT execute its own `ret`: regs_replay.py applies the return's SP effect (near +2, far +4, block 0). */
 #include <stdint.h>
-typedef struct { uint16_t AX, BX, CX, DX, SI, DI, BP, SP, ES, DS, SS, FLAGS; } R;   /* order must equal ORDER in regs_replay.py */
+typedef struct { uint16_t AX, BX, CX, DX, SI, DI, BP, SP, ES, DS, SS, FLAGS, CS, IP; } R;   /* order must equal ORDER + [CS, IP] in regs_replay.py; CS and IP are INPUT only (the model addresses code-segment data with them; they are not compared) */
 #define PHYS(seg, off) ((((uint32_t)(seg) << 4) + (uint16_t)(off)) & 0xFFFFF)
 #define B(seg, off) (*(uint8_t *)(m + PHYS(seg, off)))
 #define W(seg, off) (*(uint16_t *)(m + PHYS(seg, off)))

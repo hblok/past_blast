@@ -1,4 +1,4 @@
-"""Shared config helpers of the analysis scripts (generic). Per-game values live in harness/games/<game>/game.json; the scripts take --game (default $HARNESS_GAME or mygame).
+"""Shared config helpers of the analysis scripts (generic). Per-game values live in harness/games/<game>/game.json; the scripts take --game (default $HARNESS_GAME or dune2).
 game.json keys used here (all optional unless a script says so):
   "image": {"file": "analysis/image_f0.bin",   the raw program image dumped from the RUNNING game (scripts/dump_image.py): code segment at offset 0, data segment after it
             "segment": "0x0822",               runtime segment the image offset 0 sits at (= load_segment for a game that is not relocated)
@@ -16,7 +16,7 @@ sys.dont_write_bytecode = True
 
 
 def game_name(argv=None):
-    """--game NAME from argv (removed in place when argv is a list the caller passes on), else $HARNESS_GAME, else mygame."""
+    """--game NAME from argv (removed in place when argv is a list the caller passes on), else $HARNESS_GAME, else dune2."""
     argv = sys.argv if argv is None else argv
     if "--game" in argv:
         i = argv.index("--game"); name = argv[i + 1]; del argv[i:i + 2]; return name

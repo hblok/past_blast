@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dbx import Dbx, ROOT, DBX, DbxError
 import ega, script, vga
 
-FMT = {"u16": "<H", "u32": "<I", "i16": "<h"}
+FMT = {"u8": "<B", "u16": "<H", "u32": "<I", "i16": "<h"}
 
 
 def md5(p):
@@ -19,9 +19,16 @@ def md5(p):
 
 def decode(blob, base, fld):
     t = fld["type"]; off = int(fld["addr"], 16) - base
+    if t.startswith(("hex[", "sha[")):                                # raw bytes: hex string (object lists, decoded on the host) or only their sha256 (big tables: a divergence detector)
+        b = blob[off:off + nbytes(t)]; return b.hex() if t[0] == "h" else hashlib.sha256(b).hexdigest()[:16]
     if "[" in t:
         t, n = t[:-1].split("["); return list(struct.unpack_from("<" + str(int(n)) + FMT[t][1], blob, off))
     return struct.unpack_from(FMT[t], blob, off)[0]
+
+
+def nbytes(t):
+    if "[" in t: k, n = t[:-1].split("["); return int(n) * (1 if k in ("hex", "sha", "u8") else int(k[1:]) // 8)
+    return int(t[1:]) // 8
 
 
 def main(argv=None, extra=None):
@@ -32,7 +39,8 @@ def main(argv=None, extra=None):
     ap.add_argument("--frames", type=int, default=300); ap.add_argument("--shots", default="")
     ap.add_argument("--input", default=""); ap.add_argument("--script", help="input script file (harness/script.py format; frames, keys, shot lines)"); ap.add_argument("--cycles"); ap.add_argument("--out", default=os.path.join(ROOT, "runs"))
     ap.add_argument("--no-lock", action="store_true", help="do not pin the game clock at the hook (runs then diverge, see LESSONS)")
-    ap.add_argument("--deadline", type=int, default=900); ap.add_argument("--raw", default="", help="frames at which the raw state range (blob) is saved to raw/f<n>.bin, for diffing two runs")
+    ap.add_argument("--startup-shots", default="", help="directory: a screenshot at every event of a ticked start-up (recipe debugging)"); ap.add_argument("--deadline", type=int, default=900); ap.add_argument("--raw", default="", help="frames at which the raw state range (blob) is saved to raw/f<n>.bin, for diffing two runs")
+    ap.add_argument("--dump", default="", help="frames at which the whole 1 MB is saved to dump/f<n>.bin.gz (struct recovery, data checks)")
     a = ap.parse_args(argv)
     gdir = os.path.join(ROOT, "harness", "games", a.game)
     G = json.load(open(os.path.join(gdir, "game.json"))); X = G["exes"][a.exe]
@@ -55,7 +63,8 @@ def main(argv=None, extra=None):
     open(os.path.join(run_dir, "input.txt"), "w").write(text.rstrip("\n") + "\n")
     shots = sshots | {int(x) for x in a.shots.split(",") if x}
     hook_cs, hook_ip, ds = (int(H[k], 16) for k in ("cs", "ip", "ds"))
-    fields = S["fields"]; ds_fields = {n: f for n, f in fields.items() if "seg" not in f}; seg_fields = {n: f for n, f in fields.items() if "seg" in f}   # "seg": absolute runtime segment (data outside DGROUP, e.g. the RNG index)
+    fields = S["fields"]; ds_fields = {n: f for n, f in fields.items() if "seg" not in f and "via" not in f}; seg_fields = {n: f for n, f in fields.items() if "seg" in f}   # "seg": absolute runtime segment (data outside DGROUP, e.g. the RNG index)
+    via_fields = {n: f for n, f in fields.items() if "via" in f}; via_at = {}                 # "via": DS offset of a FAR POINTER the game keeps (heap tables: units, map); resolved at frame 0, addr = offset from it
     lo = min(int(f["addr"], 16) for f in ds_fields.values())
     hi = max(int(f["addr"], 16) + (int(f["type"].split("[")[1][:-1]) * 2 if "[" in f["type"] else int(f["type"][1:]) // 8) for f in ds_fields.values())
     kb_base = int(kb["addr"], 16)
@@ -77,13 +86,15 @@ def main(argv=None, extra=None):
         if X.get("hook_from_start"):                                # breakpoint on the frame hook from the very start: the first hit is the first game frame after the level loads (not wall-clock dependent)
             d.cmd(f"BP {hook_cs:04X}:{hook_ip:04X}")
         d.run(); L("emulator up")
-        for st in G["startups"][a.startup]["steps"]:               # start-up only: wall clock
-            if st[0] == "wait": time.sleep(st[1])
-            elif st[0] == "key": d.xdo("key", "--delay", "150", st[1])
-            elif st[0] == "hold": d.xdo("keydown", st[1]); time.sleep(st[2]); d.xdo("keyup", st[1])
-            elif st[0] in ("tkey", "thold"):                       # same, but as writes to the game's key table (no X events); wall-clock duration
-                d.req("BREAK"); key(1, st[1]); d.run(); time.sleep(st[2] if st[0] == "thold" else 0.3); d.req("BREAK"); key(0, st[1]); d.run()
-        d.req("BREAK"); L("halted after start-up")
+        if G.get("startup_clock"):                                 # game.json startup_clock: the recipe runs on the game's own tick counter (Dbx.run_ticked), halted at a hook stop at the end
+            T = d.run_ticked(G["startups"][a.startup]["steps"], G["startup_clock"], (int(G["startup_clock"]["hook"]["cs"], 16), int(G["startup_clock"]["hook"]["ip"], 16)), G.get("mouse"), L, a.startup_shots or None); L(f"halted at the hook stop of tick {T} (ticked start-up)")
+        else:
+            for st in G["startups"][a.startup]["steps"]:           # start-up only: wall clock (wait / key / move / click: Dbx.run_steps)
+                if st[0] == "hold": d.xdo("keydown", st[1]); time.sleep(st[2]); d.xdo("keyup", st[1])
+                elif st[0] in ("tkey", "thold"):                   # same, but as writes to the game's key table (no X events); wall-clock duration
+                    d.req("BREAK"); key(1, st[1]); d.run(); time.sleep(st[2] if st[0] == "thold" else 0.3); d.req("BREAK"); key(0, st[1]); d.run()
+                else: d.run_steps([st], G.get("mouse"))
+            d.req("BREAK"); L("halted after start-up")
         if X.get("hook_from_start"):
             r = d.regs("CS", "IP")
             if r != {"CS": hook_cs, "IP": hook_ip}: raise SystemExit(f"hook_from_start: emulator is not halted at the first frame hook: {r}")
@@ -111,14 +122,22 @@ def main(argv=None, extra=None):
                 canon()                                                # every skipped hook re-pins clock + timers, so frame 0 always sees base+2
                 continue
             f += 1
+            if f == 0 and S.get("frame0_write"):                       # canonical start state written BEFORE frame 0 is recorded (state map "frame0_write": [{"addr": DS offset, "hex": bytes}]): e.g. RNG states
+                for w in S["frame0_write"]: d.cmd("SM %04X:%04X %s" % (ds, int(w["addr"], 16), " ".join(w["hex"][j:j + 2] for j in range(0, len(w["hex"]), 2))))
+                blob = d.read(ds, lo, hi - lo, "state.bin"); L(f"frame0_write {S['frame0_write']}")
             if f == 0 and extra: extra.install(d, ds)
             rec = {"f": f}
             if str(f) in a.raw.split(","): os.makedirs(os.path.join(run_dir, "raw"), exist_ok=True); open(os.path.join(run_dir, "raw", f"f{f}.bin"), "wb").write(blob)
+            if str(f) in a.dump.split(","):
+                os.makedirs(os.path.join(run_dir, "dump"), exist_ok=True); import gzip; gzip.GzipFile(os.path.join(run_dir, "dump", f"f{f}.bin.gz"), "wb", mtime=0).write(d.read(0, 0, 0x100000, "dump.bin"))
             for n, fld in ds_fields.items(): rec[n] = decode(blob, lo, fld)
-            for n, fld in seg_fields.items(): rec[n] = decode(d.read(int(fld["seg"], 16), int(fld["addr"], 16), int(fld["type"][1:]) // 8, "seg.bin"), 0, {"type": fld["type"], "addr": "0x0"})
+            for n, fld in seg_fields.items(): rec[n] = decode(d.read(int(fld["seg"], 16), int(fld["addr"], 16), nbytes(fld["type"]), "seg.bin"), 0, {"type": fld["type"], "addr": "0x0"})
+            for n, fld in via_fields.items():
+                if n not in via_at: o, sg = struct.unpack("<HH", d.read(ds, int(fld["via"], 16), 4, "via.bin")); via_at[n] = (sg, o + int(fld.get("addr", "0"), 16)); L(f"{n} via DS:{fld['via']} -> {sg:04x}:{o:04x}")
+                rec[n] = decode(d.read(*via_at[n], nbytes(fld["type"]), "via.bin"), 0, {"type": fld["type"], "addr": "0x0"})
             if f == 0:
                 r = d.regs("CS", "IP", "DS"); L(f"first hit {r}")
-                if r != {"CS": hook_cs, "IP": hook_ip, "DS": ds}: raise SystemExit(f"first stop is not at the hook: {r}")
+                if (r["CS"], r["IP"]) != (hook_cs, hook_ip) or (r["DS"] != ds and not X["frame_hook"].get("ds_any")): raise SystemExit(f"first stop is not at the hook: {r}")   # frame_hook.ds_any: the hook is an interrupt handler entry, DS is the interrupted code's (the state map then uses absolute segments)
                 tick0 = rec["tick"]
                 bad = {k: (rec[k], v) for k, v in G["startups"][a.startup].get("expect", {}).items() if rec[k] != v}
                 if bad: raise SystemExit(f"start-up did not reach the expected frame-0 state (field: got, want): {bad}")

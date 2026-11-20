@@ -6,7 +6,7 @@ Per routine: <tweaks_dir>/<off 5 hex>.c (game.json replay.tweaks_dir; defines `v
 captures/<off 5 hex>/ (made by capture.py or capture_block.py): the entry registers + the 640 KB before image go in, then ALL registers (AX BX CX DX SI DI BP SP ES DS SS; FLAGS
 only if <off>.flags exists) and the whole memory are compared with the capture's exit registers and after image. Not compared: dead stack, and the game's replay.async_mask
 (BIOS tick, timer counters ...). The return's SP effect is applied by the driver (near +2, far +4, block 0).
-Mutants: <off>.mut holds lines `old=>new` (text replaced once in the .c); every mutant must make the replay FAIL, a survivor names a missing input (a boundary value, a branch no
+Mutants: <off>.mut holds lines `old=>new` (the first match in the CODE, comments excluded, is replaced; lines without => are comments); every mutant must make the replay FAIL, a survivor names a missing input (a boundary value, a branch no
 capture takes). Forced inputs (capture --entry-set) lift survivors; a verdict that needed one is valid for that input only.
 Recorded-effect callees: a capture made with capture_block.py --callsite has <n>.callees.json; `CALLEE(0xSITE)` in the C then replays the original's effect (regs.h).
 Verdicts: PASS strong (memory or registers changed vs entry AND mutants exist AND all killed) / PASS weak (nothing observable changed, no mutant file, or a survivor) / FAIL / BLOCKED (no .c or no captures).
@@ -20,12 +20,13 @@ import capkit
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 MEMSZ = 0xA0000
 REGS = "AX BX CX DX SI DI BP SP ES DS SS".split()
-ORDER = REGS + ["FLAGS"]                                   # must equal the field order of R in regs.h
+ORDER = REGS + ["FLAGS"]                                   # compared; R in regs.h has two more INPUT-only fields: CS, IP
+INPUT_ONLY = ["CS", "IP"]
 CALLEE_REGS = ("AX", "BX", "CX", "DX", "SI", "DI", "BP", "ES", "DS")
 POP = {"near": 2, "far": 4, "block": 0}
 
 
-class R(ctypes.Structure): _fields_ = [(n, ctypes.c_uint16) for n in ORDER]
+class R(ctypes.Structure): _fields_ = [(n, ctypes.c_uint16) for n in ORDER + INPUT_ONLY]
 CB = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.POINTER(R), ctypes.c_void_p, ctypes.c_uint32)
 
 
@@ -69,7 +70,7 @@ def run_caps(lib, capdir, async_cfg, flags_too):
         for sym, typ, val in (("cb_callee", ctypes.c_void_p, ctypes.cast(cbf, ctypes.c_void_p).value), ("exit_ip", ctypes.c_uint16, 0xFFFF)):
             try: typ.in_dll(lib, sym).value = val
             except ValueError: pass                                     # the .c does not use it
-        r = R(**{k: en[k] for k in ORDER}); lib.fn.argtypes = [ctypes.POINTER(R), ctypes.c_void_p]
+        r = R(**{k: en[k] for k in ORDER + INPUT_ONLY}); lib.fn.argtypes = [ctypes.POINTER(R), ctypes.c_void_p]
         lib.fn(ctypes.byref(r), ctypes.addressof(mem)); r.SP = (r.SP + POP[rg["ret_kind"]]) & 0xFFFF   # the C code does not execute the ret
         bad = list(cerr) + ([f"original called {len(recs)} callee(s) the model did not: {[c['site'] for c in recs]}"] if recs else [])
         for k in ORDER:
@@ -122,8 +123,10 @@ def main():
         mutf = tweaks / f"{off:05x}.mut"; muts = [l for l in mutf.read_text().splitlines() if "=>" in l] if mutf.exists() else []; surv = []
         for i, mu in enumerate(muts):
             o, nw = mu.split("=>", 1); t = src.read_text()
-            if o not in t: print(f"  mutant {i} target not found: {o!r}"); surv.append(mu); continue
-            lib2, _ = build(off, t.replace(o, nw, 1), f"mut{i}", False); r2, _ = run_caps(lib2, capdir, async_cfg, flags)
+            code = re.sub(r"/\*.*?\*/|//[^\n]*", lambda c: " " * len(c[0]), t, flags=re.S)       # match in CODE only: a mutant that hit the header comment 'survived' for free (found on the Dune II helpers)
+            k = code.find(o)
+            if k < 0: print(f"  mutant {i} target not found in the code (comments are ignored): {o!r}"); surv.append(mu); continue
+            lib2, _ = build(off, t[:k] + nw + t[k + len(o):], f"mut{i}", False); r2, _ = run_caps(lib2, capdir, async_cfg, flags)
             if not any(b for _, b in r2): surv.append(mu)
         for mu in surv: print(f"  survivor: {mu}")
         strong = changed and muts and not surv

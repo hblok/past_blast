@@ -21,6 +21,13 @@ Game-independent. Per-game values come from `harness/games/<game>/game.json` (`-
 5. `ghidra/DecompileAll.java` (typed C), `disasm.py OFF SIZE`, `port_io.py` (port I/O per function: sound, VGA, timer, keyboard routines), `leaf_candidates.py` (first replay targets: small, no calls).
 `ghidra/import.sh` is the MZ-exe variant (normal programs); `merge_functions.py` merges Ghidra and Reko tables.
 
+## Added for Dune II (Borland large model + VROOMM overlays)
+| Script | What |
+|---|---|
+| `overlay_table.py`, `overlay_image.py`, `overlay_link.py` | the overlay table (stubs, FBOV), RELOCATED raw images of the overlays for Ghidra (fixup values are segment-table indices), and the far-call naming of the overlay decompile + overlay entry rows in functions.csv |
+| `sample_stack.py` | stack sampling (BP chains): the callers that are on the stack in every sample are the main loop; when CS:IP sampling finds no single hot wait loop |
+| `module_map.py` + `analysis/module_labels.csv` | module map with a purpose column (V/R/H labels with evidence) |
+
 ## Coverage and captures
 | Script | What |
 |---|---|
