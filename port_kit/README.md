@@ -13,6 +13,7 @@ Method: `plans/port_method.md` (read it first); lessons: `plans/transferable_les
 | `js/checklib.mjs` | `checker(name)` (eq/ok/finish with a tally and exit code), sha256, readBytes: the base of every `check_*.mjs` |
 | `check_all.sh` | runs every `check_*.mjs` under a timeout plus `node --check` on the sources; a check that prints SKIPPED is listed as NOT RUN, not green |
 | `js/browser.mjs`, `js/browser_smoke.mjs` | Playwright finder, static server, problem collector; one-command smoke test of a page (console/page errors, failed requests, optional wait/eval/screenshot). `scripts/setup_browser.sh` installs the browser |
+| `js/bugreport.js` | in-page bug report column: a note + Save downloads one JSON with the note, the URL, a canvas PNG and the game's `collect()` state (a save game, recent events); build it into every playable port page |
 | `js/check_closure.mjs` | every import/fetch/src the page reaches exists under the release root ("whatever the page reads is in the repo") |
 | `py/pack_fixture.py` | pack a harness run into a COMMITTED gzip fixture with a PROVENANCE line (sound mode, clock lock, scenario sha, commit, command) |
 | `examples/wolf3d/` | the complete Wolfenstein 3D port, its checks, planner and tools as a worked example (names/addresses do not transfer; the structure and the traps do) |

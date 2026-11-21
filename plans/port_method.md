@@ -64,6 +64,7 @@ Added by the third port (Another World, a VM game; `transferable_lessons.md` sec
 - **Engine robustness**: presets for variables earlier parts would have set when starting anywhere, a watchdog on the frame loop ("N passes without progress" throws a readable error), an op budget per VM thread (also what makes mutation runs terminate), a `warp(part)` for the debug panel.
 - **Save states** are tables + pages + pointers + palette; check that a loaded state continues exactly like the uninterrupted run and like the oracle. When seeking a scenario driver after a load, replay only key events, never `set:` pokes.
 - **Browser checks**: `port_kit/js/browser_smoke.mjs` (no console/page errors, no failed requests), a canvas-pixel hash equal to the headless engine's at the same frame, audio via an AnalyserNode on the destination (`plans/sound_oracle.md`). Skipped is not passed: `check_all.sh` lists it as NOT RUN.
+- **Bug report column on every playable page** (standard since the Dune II port, 2026-11-21): `port_kit/js/bugreport.js` beside the canvas; `collect()` returns the tick, the level, the selection, recent messages and a full save game, so a player note arrives as one JSON file with the state to reload and a screenshot. Load the save from the report first, then reproduce.
 - **Release closure**: `port_kit/js/check_closure.mjs` on the unpacked release and on a fresh clone: every module, stylesheet and data file the page reaches is inside it; build the tarball deterministically (sorted names, fixed mtime/owner, `gzip -n`).
 
 ## 7. Mutation check of the port

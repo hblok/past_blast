@@ -11,4 +11,5 @@ cp toy.js toy.js.mutbak; sed -i 's/2 \* tics/9 * tics/' toy.js; python3 ../py/mu
 node ../js/check_closure.mjs page /index.html >/dev/null; cp -r page "$OUT.page"; rm "$OUT.page/data.txt"; ! node ../js/check_closure.mjs "$OUT.page" /index.html >/dev/null; rm -rf "$OUT.page" "$OUT"
 # browser smoke (needs Playwright; exit 2 = not installed, skipped): clean page passes, a console.error fails
 node ../js/browser_smoke.mjs --root page --url /index.html --wait "window.done === true" --eval "window.value" >/dev/null && ! node ../js/browser_smoke.mjs --root page --url "/index.html?bad=1" --wait "window.done === true" >/dev/null || [ $? = 2 ]
+node bugreport.mjs >/dev/null                                         # the bug report: file name, fields, a broken collect() keeps the note
 echo "port_kit selftest ok"
