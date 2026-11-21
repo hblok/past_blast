@@ -19,7 +19,7 @@ Game-independent. Per-game values come from `harness/games/<game>/game.json` (`-
 3. `ghidra/import_raw.sh image.bin SEG seeds.txt` : BinaryLoader import + `SeedFunctions.java` + `ExportInfo.java` (a run: 243 seeded, 87 failed because a seed landed mid-instruction or in data).
 4. `build_functions.py --ghidra-info ... --manual manual.csv` : the function table (`replay.functions_csv`) with evidence per row. Rows are hypotheses; some are tails/fragments.
 5. `ghidra/DecompileAll.java` (typed C), `disasm.py OFF SIZE`, `port_io.py` (port I/O per function: sound, VGA, timer, keyboard routines), `leaf_candidates.py` (first replay targets: small, no calls).
-`ghidra/import.sh` is the MZ-exe variant (normal programs); `merge_functions.py` merges Ghidra and Reko tables.
+`ghidra/SeedLinear.java` creates functions at LINEAR addresses in a segmented MZ project (each in the block that holds it: call targets found elsewhere, e.g. far calls from overlay code); `ghidra/AddBlock.java` adds a data block from a file region at SEG:0000 and `ghidra/SetDS.java` sets the DS context, so a raw import names DS-relative data (`_UNK_<seg>_<off>`; the block must not overlap the image). `ghidra/import.sh` is the MZ-exe variant (normal programs); `merge_functions.py` merges Ghidra and Reko tables.
 
 ## Added for Dune II (Borland large model + VROOMM overlays)
 | Script | What |
