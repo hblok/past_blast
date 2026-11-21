@@ -35,7 +35,7 @@ with Dbx(str(ROOT / X["rundir"]), str(ROOT / "runs" / f"cov_live_{a.tag}"), cycl
         if ph == hook:
             frame += 1
             while pi < len(pokes) and pokes[pi][0] <= frame:
-                off, hx = pokes[pi][1]; d.cmd("SM %04X:%04X %s" % (ds, int(off, 16), " ".join(hx[j:j + 2] for j in range(0, len(hx), 2)))); pi += 1
+                off, hx = pokes[pi][1]; d.cmd("SM %04X:%04X %s" % (ds, int(off, 16), " ".join("0" + hx[j:j + 2] for j in range(0, len(hx), 2)))); pi += 1
         elif ph in by:
             first[by[ph]] = frame; d.bp_delete_at({ph}); known.discard(ph); del by[ph]
 (ROOT / "analysis" / "coverage").mkdir(parents=True, exist_ok=True)

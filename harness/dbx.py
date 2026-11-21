@@ -158,7 +158,7 @@ class Dbx:
         return open(os.path.join(self.workdir, name.upper()), "rb").read()
 
     def write(self, seg, off, value):
-        self.cmd(f"SM {seg:04X}:{off:04X} {value:X}")
+        self.cmd(f"SM {seg:04X}:{off:04X} 0{value:02X}")   # "0AF": a bare AF / CF / DF is a flag name to the debugger (Dune II LESSONS 2026-11-21)
 
     # ---- host input (start-up only)
     def run_steps(self, steps, mouse=None):
@@ -203,7 +203,7 @@ class Dbx:
             if e[0] == "pointer":                                           # the X pointer, moved WHILE RUNNING (halted motion is dropped): wall-clock timed, so the exact position is written again at the click
                 self.run(); self.xdo("mousemove", str(int(e[1]) - 6), str(int(e[2]) - 6)); time.sleep(0.1); self.xdo("mousemove", e[1], e[2]); return
             for seg, xo, yo in m["state"]:
-                for off, v in ((xo, e[1]), (yo, e[2])): self.cmd("SM %04X:%04X %X %X" % (int(seg, 16), int(off, 16), v & 255, v >> 8))
+                for off, v in ((xo, e[1]), (yo, e[2])): self.cmd("SM %04X:%04X 0%02X 0%02X" % (int(seg, 16), int(off, 16), v & 255, v >> 8))
         hphys = (hook[0] * 16 + hook[1]) & 0xFFFFF
         tick = lambda: int.from_bytes(self.read(cseg, coff, 4, "tick.bin"), "little")
         def run_to(T):                                                      # emulator halted on entry; returns halted at the first hook stop whose counter is T

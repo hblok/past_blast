@@ -29,9 +29,9 @@ def one(i):
         for f in range(frames[-1] + 1):
             if f: d.step(known={hphys})
             if f == 0 and a.set:
-                off, hx = a.set.split("="); d.cmd("SM %04X:%04X %s" % (ds, int(off, 16), " ".join(hx[j:j + 2] for j in range(0, len(hx), 2))))
+                off, hx = a.set.split("="); d.cmd("SM %04X:%04X %s" % (ds, int(off, 16), " ".join("0" + hx[j:j + 2] for j in range(0, len(hx), 2))))
             if f in frames: out[f] = d.read(0, 0, 0x100000, f"m{f}.bin")
-            if lk: pz = d.read(ds, sav, 2, "p.bin"); d.cmd("SM %04X:%04X %s" % (ds, ctr, " ".join("%X" % b for b in pz[:2])))   # clock lock: tick := pause
+            if lk: pz = d.read(ds, sav, 2, "p.bin"); d.cmd("SM %04X:%04X %s" % (ds, ctr, " ".join("0%02X" % b for b in pz[:2])))   # clock lock: tick := pause
     out["work"] = work
     return out
 

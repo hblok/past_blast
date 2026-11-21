@@ -40,7 +40,7 @@ def parse_entry_set(text):
 def apply_entry_set(d, ds, entry_set):
     """Write the forced inputs through the debugger `d` (a Dbx at the halted entry); ds = the game's data segment."""
     for tgt, data in entry_set:
-        hx = " ".join("%X" % b for b in data)
+        hx = " ".join("0%02X" % b for b in data)   # "0AF": a bare AF / CF / DF is a flag name to the debugger
         if tgt[0] == "reg": d.cmd("SR %s %s" % (tgt[1], data.hex()))
         elif tgt[0] == "stackptr":
             q = d.regs("SS", "SP"); a = (q["SP"] + tgt[1]) & 0xFFFF; o = int.from_bytes(d.read(q["SS"], a, 2, "kit_ptr.bin"), "little"); sg = int.from_bytes(d.read(q["SS"], (a + 2) & 0xFFFF, 2, "kit_ptr.bin"), "little")

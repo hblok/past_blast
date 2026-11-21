@@ -81,7 +81,7 @@ def main(argv=None, extra=None):
             seg, off = (int(v, 16) for v in bp["bp"].split(":")); d.cmd("BP %04X:%04X" % (seg, off))
             d.step(known={(seg * 16 + off) & 0xFFFFF}); got = d.read(seg, off, len(bp["expect"]) // 2, "patch.bin").hex()
             if got != bp["expect"]: raise SystemExit(f"boot patch {bp['bp']}: code is {got}, expected {bp['expect']}")
-            for at, hexbytes in bp["write"]: d.cmd("SM %s %s" % (at, hexbytes))
+            for at, hexbytes in bp["write"]: d.cmd("SM %s %s" % (at, " ".join("0" + t for t in hexbytes.split())))   # "0AF": AF / CF / DF are flag names to the debugger
             d.cmd("BPDEL *"); L(f"boot patch {bp['bp']} applied")
         if X.get("hook_from_start"):                                # breakpoint on the frame hook from the very start: the first hit is the first game frame after the level loads (not wall-clock dependent)
             d.cmd(f"BP {hook_cs:04X}:{hook_ip:04X}")
@@ -103,7 +103,7 @@ def main(argv=None, extra=None):
         if not X.get("hook_from_start"): d.cmd(f"BP {hook_cs:04X}:{hook_ip:04X}")
         t_start = time.time()
         f, pre, al = -1, 0, S.get("align")
-        wr32 = lambda name, v: d.cmd("SM %04X:%04X %s" % (ds, int(fields[name]["addr"], 16), " ".join("%X" % ((v >> (8 * i)) & 255) for i in range(4))))
+        wr32 = lambda name, v: d.cmd("SM %04X:%04X %s" % (ds, int(fields[name]["addr"], 16), " ".join("0%02X" % ((v >> (8 * i)) & 255) for i in range(4))))
         def canon():                                                   # canonical start state: game clock + free-running timers (state map "align")
             cl = S["clock_lock"]; wr32(cl["counter"], al["clock_base"]); wr32(cl["saved"], al["clock_base"])
             for w in al.get("write", []): d.write(ds, int(w["addr"], 16), w["value"])
@@ -123,7 +123,7 @@ def main(argv=None, extra=None):
                 continue
             f += 1
             if f == 0 and S.get("frame0_write"):                       # canonical start state written BEFORE frame 0 is recorded (state map "frame0_write": [{"addr": DS offset, "hex": bytes}]): e.g. RNG states
-                for w in S["frame0_write"]: d.cmd("SM %04X:%04X %s" % (ds, int(w["addr"], 16), " ".join(w["hex"][j:j + 2] for j in range(0, len(w["hex"]), 2))))
+                for w in S["frame0_write"]: d.cmd("SM %04X:%04X %s" % (ds, int(w["addr"], 16), " ".join("0" + w["hex"][j:j + 2] for j in range(0, len(w["hex"]), 2))))
                 blob = d.read(ds, lo, hi - lo, "state.bin"); L(f"frame0_write {S['frame0_write']}")
             if f == 0 and extra: extra.install(d, ds)
             rec = {"f": f}
@@ -143,7 +143,7 @@ def main(argv=None, extra=None):
                 if bad: raise SystemExit(f"start-up did not reach the expected frame-0 state (field: got, want): {bad}")
             raw = rec["tick"]
             if lock:                                                  # pin the game clock: next wait loop sees exactly 2 ticks
-                sv = rec[lock["saved"]]; d.cmd("SM %04X:%04X %s" % (ds, int(fields[lock["counter"]]["addr"], 16), " ".join("%X" % ((sv >> (8 * i)) & 255) for i in range(4))))
+                sv = rec[lock["saved"]]; d.cmd("SM %04X:%04X %s" % (ds, int(fields[lock["counter"]]["addr"], 16), " ".join("0%02X" % ((sv >> (8 * i)) & 255) for i in range(4))))
                 if f: irq.append(raw - prev_set)
                 prev_set = sv
             else:
@@ -153,7 +153,7 @@ def main(argv=None, extra=None):
             rec["irq"] = irq[-1] if f else None                       # timer IRQs the game saw since the last hook (2 = normal); != 2 after the first frames = run is tainted by host timing (LESSONS M3.2)
             frames.append(rec)
             for down, k in inp.get(f, []):                            # input for the NEXT frame, written while halted at the hook
-                if down == "set": d.cmd("SM %04X:%04X %s" % (ds, k[0], " ".join("%X" % x for x in k[1]))); L(f"f{f} set DS:{k[0]:04X}={k[1].hex()}"); continue
+                if down == "set": d.cmd("SM %04X:%04X %s" % (ds, k[0], " ".join("0%02X" % x for x in k[1]))); L(f"f{f} set DS:{k[0]:04X}={k[1].hex()}"); continue
                 key(down, k); L(f"f{f} {'+' if down else '-'}{k}")
             times.append(time.perf_counter() - t0)
             if f in shots:
