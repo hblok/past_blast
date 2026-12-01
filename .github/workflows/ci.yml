@@ -8,5 +8,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: pip install numpy
+      - run: pip install numpy pillow
       - run: scripts/smoke.sh
