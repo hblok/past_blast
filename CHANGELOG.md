@@ -5,6 +5,7 @@
 Fixes
 - `capture.py` / `Dbx.bp_delete_at`: BPLIST/BPDEL numbers are hex (decimal parsing deleted the wrong breakpoint from index 10 up).
 - `scripts/setup.sh`: `dosbox-x -version` exits 1 so the old check deleted every good prebuilt download; source fallback now runs `autogen.sh`; `p7zip-full` -> `7zip` rename; requires `mcp_server` in the binary (Debian's apt dosbox-x lacks it); numpy/PIL added; `WITH_EXTRAS=1`; `play.sh`/`sess.sh`/`run_dosbox.sh` fall back to the apt dosbox-x.
+- `run_dosbox.sh`, `play.sh`, `sess.sh`, `determinism.py`, `dbx_debug.py`: a defunct Xvfb (or one on another display) satisfied `pgrep -x Xvfb`, so no server started ("Can't init SDL x11 not available"). New `scripts/xvfb99.sh` asks the display and drops a defunct server's lock; `selftest_xvfb.sh` (found seeding Zak McKracken).
 - `port_kit/py/mutants.py`: backup beside the file (was a shared /tmp path), restore of leftovers, per-run timeout, comment-match warning.
 
 Fixes from the Dune II run (2026-11-19/20, backported from /repos/dune/reverse_eng)

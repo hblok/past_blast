@@ -14,8 +14,7 @@ KEY = os.environ.get('KEYADDR')                      # e.g. "2C17:E3BC:1"  (dgro
 DSEG = os.environ.get('DSEG', '2C17'); PORT = 58993
 d = os.path.abspath(rundir); os.makedirs(outdir, exist_ok=True); outdir = os.path.abspath(outdir)
 os.environ['DISPLAY'] = ':99'
-if subprocess.run(['pgrep', '-x', 'Xvfb'], capture_output=True).returncode:
-    subprocess.Popen(['Xvfb', ':99', '-screen', '0', '1024x768x24'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), 'xvfb99.sh')], check=True)
 cyc = f"cycles={cycles}\ncore=normal" if cycles != 'max' else "cycles=max"
 open(f"{d}/dbx_det.conf", 'w').write(f"[dosbox]\nmcp_server={PORT}\n[sdl]\noutput=surface\n[mixer]\nnosound=true\n[midi]\nmididevice=none\n[sblaster]\nsbtype=none\n[cpu]\n{cyc}\n[autoexec]\nmount c \"{d}\"\nc:\n")
 srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); srv.bind(('127.0.0.1', PORT)); srv.listen(1); srv.settimeout(40)

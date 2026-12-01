@@ -13,7 +13,7 @@ DBX=${DBX:-$here/../vendor/dosbox-x-dbg}; [ -x "$DBX" ] || DBX=$(command -v dosb
 shot(){ n=$(cat $S/n 2>/dev/null || echo 0); f="$(cat $S/out)/$(printf %03d $n)_${1:-shot}.png"; import -window root -crop 640x400+192+200 +repage "$f"; echo $((n+1)) > $S/n; echo "$f"; }
 case $1 in
  start) mkdir -p $S "$3"; D=$(cd "$2" && pwd); echo "$(cd "$3" && pwd)" > $S/out; echo 0 > $S/n; ulimit -c 0 -f 100000
-  pgrep -x Xvfb >/dev/null || { Xvfb :99 -screen 0 1024x768x24 >/dev/null 2>&1 & sleep 1; }
+  "$here/xvfb99.sh" || exit 1
   printf '[sdl]\noutput=surface\n[mixer]\nnosound=true\n[midi]\nmididevice=none\n[sblaster]\nsbtype=none\n[cpu]\ncycles=max\n[autoexec]\nmount c "%s"\nc:\n%s\n' "$D" "${4:-GAME.EXE}" > "$D/dbx.conf"
   SDL_AUDIODRIVER=dummy "$DBX" -conf "$D/dbx.conf" >"$D/dosbox.log" 2>&1 & echo $! > $S/pid; disown; sleep 10; shot start;;
  key) shift; for k in "$@"; do xdotool key --delay 150 $k; sleep 0.4; done; sleep 0.6; shot "key_${*// /_}";;

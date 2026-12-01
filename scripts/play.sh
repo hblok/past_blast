@@ -8,7 +8,7 @@ set -u
 DBX=${DBX:-$(dirname "$0")/../vendor/dosbox-x-dbg}; [ -x "$DBX" ] || DBX=$(command -v dosbox-x || true)
 D=$(cd "$1" && pwd); OUT=$2; CMD=$3; W=$4; shift 4; mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 export DISPLAY=:99; ulimit -c 0 -f 100000
-pgrep -x Xvfb >/dev/null || { Xvfb :99 -screen 0 1024x768x24 >/dev/null 2>&1 & sleep 1; }
+"$(dirname "$0")/xvfb99.sh" || exit 1
 cat > "$D/dbx.conf" <<EOC
 [sdl]
 output=surface

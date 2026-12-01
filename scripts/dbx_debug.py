@@ -36,8 +36,7 @@ open(f"{d}/dbx_mcp.conf", "w").write(conf)
 
 srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 srv.bind(("127.0.0.1", PORT)); srv.listen(1); srv.settimeout(40)
-if subprocess.run(["pgrep", "-x", "Xvfb"], capture_output=True).returncode:
-    subprocess.Popen(["Xvfb", ":99", "-screen", "0", "1024x768x24"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "xvfb99.sh")], check=True)
 env = dict(os.environ, SDL_AUDIODRIVER="dummy")
 # LESSON: the debugger refuses to work ("not available unless you start DOSBox-X from a terminal") without a tty
 # on stdio, so give it a pty and drain it (the curses UI output is discarded; we use the control channel instead).

@@ -7,6 +7,7 @@ Game-independent. Per-game values come from `harness/games/<game>/game.json` (`-
 |---|---|
 | `setup.sh` | idempotent container setup: apt packages, Ghidra, DOSBox-X with the **heavy debugger** (see below). Add your game-data step. |
 | `run_dosbox.sh`, `play.sh`, `sess.sh` | run/drive the game under Xvfb: one-shot with key steps and screenshots, or a persistent interactive session |
+| `xvfb99.sh` | used by the scripts above, `determinism.py` and `dbx_debug.py`: start Xvfb on :99 unless that display answers (`selftest_xvfb.sh`) |
 | `unlzexe.py` | unpack LZEXE 0.90/0.91 exes (DIET/PKLITE packed programs unpack themselves: dump them with `dump_image.py` instead) |
 | `determinism.py`, `memdiff.py` | the determinism study: timer-IRQ-counted dumps; full 1 MB diff of N runs at chosen frames (do it right after the first compare passes) |
 | `dbx_debug.py` | interactive debugger console over the harness protocol |

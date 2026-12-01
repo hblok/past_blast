@@ -8,7 +8,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd); D=$(cd "$1" && pwd); CMD=$2; SECS=${3:-1
 DBX=${DBX:-$ROOT/vendor/dosbox-x-dbg}; [ -x "$DBX" ] || DBX=$(command -v dosbox-x || true)
 export DISPLAY=:99
 ulimit -c 0 -f 100000  # a DOSBox-X crash otherwise leaves ~500 MB core files in the cwd
-pgrep -x Xvfb >/dev/null || { Xvfb :99 -screen 0 1024x768x24 >/dev/null 2>&1 & sleep 1; }
+"$ROOT/scripts/xvfb99.sh"
 # LESSON: with a real/ALSA audio device the debug build SEGFAULTS at startup. Dummy audio + no MIDI/SB avoids it.
 cat > "$D/dbx.conf" <<EOC
 [sdl]

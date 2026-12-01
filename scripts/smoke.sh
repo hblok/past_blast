@@ -10,6 +10,7 @@ command -v shellcheck >/dev/null && shellcheck -S error scripts/*.sh scripts/*/*
 python3 harness/script.py >/dev/null
 sh port_kit/selftest.sh >/dev/null
 bash scripts/selftest_comms.sh >/dev/null
+if command -v Xvfb >/dev/null && command -v xdotool >/dev/null; then bash scripts/selftest_xvfb.sh >/dev/null; fi
 python3 harness/replay.py --help >/dev/null
 python3 harness/regs_replay.py --help >/dev/null
 python3 harness/capture_block.py --help >/dev/null
