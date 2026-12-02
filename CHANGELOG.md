@@ -45,3 +45,5 @@ Contents: game-independent harness, scripts, comms protocol, workflow docs,
 lessons from two games (`plans/transferable_lessons.md`), reimplementation
 method (`plans/port_method.md`) and `port_kit/` (with the Wolfenstein 3D port as
 a worked example).
+
+- 2026-12-02 (Unreleased): SCUMM material from the Zak McKracken run: `plans/scumm_games.md`, `plans/scumm_v2_audit_zak.md`, `port_kit/scumm_v2/` (V2 engine snapshot, checks, headless ScummVM probe), `scripts/exepack_unpack.py`, `third_party/scummvm-engines-scumm-61c30363.tar.xz`.

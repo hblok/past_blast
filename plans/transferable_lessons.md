@@ -122,3 +122,6 @@ Sources: `reverse_eng/LESSONS.md` and `port/LESSONS.md` of that repo (~100 dated
 - The generic harness lagged behind: a request to its "owner" for a register-ABI mode went unanswered and a game-local driver was built, which is why these tools reached the kit only after the game. When a game needs something generic, add it to the kit repo directly (it is the source of truth now), with a self-test, and keep the game-local part to data.
 - Parallel forks (one per track, own worktree, own new files, commit and push often) lost uncommitted work when the account's usage window ended (forks died four times in one night; a coordinator loop resumed them). Commit partial work before every long step; a worktree's untracked files are not safe.
 - A tool's output can be wrong in a way that only looks like a hang: check the return kind before blaming the hot path (kit lesson) and, new, check whether a breakpoint number was parsed in the wrong base.
+
+## SCUMM games
+LucasArts SCUMM (V2 to V6) with ScummVM as the reference: `scumm_games.md` (setup, verification pattern, numbering/ownership/script traps, start checklist), `scumm_v2_audit_zak.md`, `port_kit/scumm_v2/`.

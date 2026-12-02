@@ -30,3 +30,6 @@ Written 2026-10-11 from the kit's design; no binary of any candidate has been in
 - Port to HTML/JS, or reverse-engineer and verify the logic only?
 - Which game, and is a legally owned copy of its data files available (they go in `vendor/`, never committed)?
 Once answered, write a scoping plan for the chosen game in `plans/` (use `plans/transfer_plan.md` as the template) and add its milestones to `plans/milestones.md`.
+
+## Update 2026-12-02
+Zak McKracken (V2) is done to a playable port; Monkey Island 1 (V5) and Day of the Tentacle (V6) have study repos. Their method and traps: `scumm_games.md`. Maniac Mansion (V2) would reuse `port_kit/scumm_v2/` nearly as is.
