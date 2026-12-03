@@ -33,3 +33,11 @@ Once answered, write a scoping plan for the chosen game in `plans/` (use `plans/
 
 ## Update 2026-12-02
 Zak McKracken (V2) is done to a playable port; Monkey Island 1 (V5) and Day of the Tentacle (V6) have study repos. Their method and traps: `scumm_games.md`. Maniac Mansion (V2) would reuse `port_kit/scumm_v2/` nearly as is.
+
+## Update 2026-12-03: point-and-click interface studies (UX first)
+
+The ranking above is out of date (it was written for the reverse-engineering kit, before the SCUMM work). A new track studies point-and-click user interfaces, for `/repos/runes_in_the_snow` (no text, ages 7-12) and possibly a public article. It lives in [`point_click/`](../point_click/README.md): list of interface families and games, screenshot sources, and the study itself. UX only at first (play, screenshot, record what the cursor and icons do); decoding an engine only if a UX question needs it.
+
+Interface families (facts from two web articles, the rest marked "mem" in `point_click/games.md`): typed parser; verb list (LucasArts); icon bar with cursor modes (Sierra, from King's Quest V, 1990, also Quest for Glory 3 and 4); body-part cursor (Full Throttle); one context-sensitive cursor (Broken Sword, Kyrandia); no verbs (Machinarium, Humongous games).
+
+Study order (user's choice, 2026-12-03): **Quest for Glory 3** first (user likes the series; owns a copy somewhere, not yet found on this machine), King's Quest V as the origin of the icon bar, then a single-cursor game (Kyrandia or Broken Sword) and a children's game (Pajama Sam).
