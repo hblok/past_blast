@@ -66,6 +66,34 @@ Forced room entry (jump to a room without its precursors) is a labelled warp: it
 
 **Saves**: 32 slots in `localStorage`, snapshots hold resource ids (stable ids for scripts and room records), not pointers. A restored snapshot matches the uninterrupted machine over 160 cycles with input, RNG and audio. A report made after a load must include the starting snapshot or it cannot replay.
 
+## 3b. SCUMM V5 (from `/repos/monkey_island_1`, Secret of Monkey Island, 2026-12-03)
+
+Tags as above; `[source]` = ScummVM `engines/scumm` file named. Method, checks and the JS modules are in the game repo (`port/js/`, `LESSONS.md`); they are not yet a kit, because M7 (full Part I) is unfinished.
+
+**Container and scripts**
+- `MONKEY.001` is XOR 0x69; LECF > LOFF, then one LFLF per room (ROOM with RMHD, BOXD, BOXM, SCAL, RMIM, OBIM*, OBCD*, EXCD, ENCD, LSCR*; plus SCRP/COST/SOUN). 1,750 script blocks decompile with `descumm -5` (one decrypted block with its header; for OBCD give the VERB child) [verified].
+- A JS disassembler matched normalized descumm on all 40,786 instructions; every instruction has a handler (`check_opcode_coverage.mjs`) [verified].
+- Slot rules [source `script.cpp`]: starting a script runs it synchronously until yield/stop/freeze/delay and it stays ineligible for the rest of that scheduler pass; slot 0 reserved; object and global script IDs are separate namespaces; first matching VERB record wins, including a fallback before an explicit action; global PCs are SCRP-relative, room/local/object PCs ROOM-relative.
+- `beginOverride` works outside any `cutscene`: keep a permanent base frame in the cutscene stack. The jump after BeginOverride is the skip entry [source `script.cpp`, `script_v5.cpp`].
+- V5 `getString` operand is the string ID itself (reading it as a variable showed "Name your SAVE game"); only control codes 4, 5, 6 read variables [source `string.cpp`].
+- Resolve an indexed result address before executing an expression; embedded expression opcodes write global 0 [source `script_v5.cpp`].
+
+**Traps found by running the real data**
+- CD-audio sounds (ID 100 and up) are 32-byte stubs. With no audio, `VAR_MUSIC_TIMER` must count jiffies or the intro hangs on `Var[14] >= 250/1245/...`. Give one-shot tracks an assumed length, looping tracks never end [source `soundcd.cpp`, verified].
+- No explicit `loadRoom` in the boot script: following an actor that is in another room starts that room (`setCameraFollows`) [source].
+- Speech position: `actor y - elevation` plus a scaled term, x clamped to 80..240; break lines at the last space that fits (breaking inside words was caught by play) [source `string.cpp`, verified]. A page lasts 60 jiffies plus VAR_CHARINC per character.
+- Walking is a fixed-point state machine through `findPathTowards` waypoints, one turn step per cycle; scale is recomputed from the walkbox at every draw, so `ActorOps Scale` only sticks for actors that ignore boxes [source `actor.cpp`].
+- Boxes: scripts call `createBoxMatrix` after `setBoxFlags`; locked boxes (0x40) are not excluded from routing; a scale value with bit 15 set selects a zero-based SCAL record; BOXM rows end with FF and a truncated row is possible (room 88) [source `boxes.cpp`, verified].
+- Costumes: COST pointers are relative to byte 2 of the block; 0x58 / 0x59 are the two run formats. Audit every limb/cel combination (3,054) rather than sampling [verified].
+- Charset: font header at CHAR byte 29; glyph bits packed continuously across rows; color map entries 1-15 at bytes 14-28 [source `charset.cpp`, verified on 583 glyphs]. One open observation: verb font shadow palette differs from the reference run.
+- Input: the input script gets (click area, verb or key, button); a dim verb draws but takes no hits; sentences are consumed from the rear of the queue [source].
+
+**Saves and replay**
+- Rebuild paused script bindings from resource type, ID and block-relative PC; inventory scripts also need the room they were picked up in; a saved override points to a slot and the jump PC; validate all references before touching live state.
+- Snapshot pending work with the VM: walk legs, camera target, current text page and its timer, saved verb groups, queued sentences. JSON round trip loses `Infinity` (it became `null` and killed the music): encode it explicitly [bug found, `check_save_real.mjs`].
+
+**Method that paid off**: a headless ScummVM probe (252-record opening replay, plus a no-click control that proves input delivery) as the oracle, scripted real clicks (`walkthrough.mjs`, 6 stages) as the integration test, and play-testing the browser page to catch text and layout bugs that fixtures miss.
+
 ## 4. Starting another SCUMM game (checklist)
 
 1. Identify version and variant: md5 against `scumm-md5.h`; note `_numActors`, variable map (`vars.cpp`), key byte, and which opcode set (`script_v2/v4/v5/v6.cpp`) applies. For V5+ resources are in `.LEC/.LFL`-style containers with block tags (V5 `RNAM/MAXS/DROO/...` [memory]); V6 adds the larger variable space and `.SOU` speech.
@@ -79,6 +107,7 @@ Forced room entry (jump to a room without its precursors) is a labelled warp: it
 ## 5. Where things are
 
 - `plans/scumm_v2_audit_zak.md`: the audit tables (copied; links point to the ScummVM commit).
+- V5: no kit yet; engine modules and checks in `/repos/monkey_island_1/port/` (extract after its M7 is done, as Zak's V2 kit was extracted after the port).
 - `port_kit/scumm_v2/`: V2 engine, checks, replay, headless probe. A snapshot of the Zak run (2026-12-02); `boot.mjs` and the checks read `vendor/run/` and `harness/games/zak_mckracken/fixtures`: change the game id and paths in the copy.
 - `scripts/exepack_unpack.py`, `third_party/scummvm-engines-scumm-61c30363.tar.xz`.
 - Open work for Zak itself (full walkthrough, maze randomness, DOS mouse input) stays in `/repos/zak_mckracken/TODO.md`.
