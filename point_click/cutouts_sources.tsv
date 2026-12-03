@@ -6,3 +6,4 @@ qfg3_icon_bar_day.png, qfg3_icon_bar_night.png, qfg3_icon_*.png	sierra icon bar	
 qfg5_manual_*.png	interface border, eye + hand only	Quest for Glory V (1998)	manual PDF https://www.mocagh.org/sierra/qfg5-manual.pdf, pp. 12-13 (crops)
 own_mi1_*.png	verb list	The Secret of Monkey Island (1990)	our own ScummVM capture, /repos/monkey_island_1/runs/ui
 own_zak_v2_*.png	verb list	Zak McKracken (1988)	our own capture, /repos/zak_mckracken/runs/ui2
+steam_*.png	various	Steam store screenshots (crops): QfG5 full-screen mode, KQ6 bottom bar, Gabriel Knight 1 top icon bar, Fate of Atlantis verb panel, DOTT classic mode, Simon 25th verb panel, Broken Sword 2 inventory bar, Putt-Putt dashboard, Machinarium thought bubbles	store pages via https://store.steampowered.com/api/appdetails (list in screenshots/steam/sources.tsv)

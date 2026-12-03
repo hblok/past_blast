@@ -36,7 +36,13 @@ Private study copies: the repo is public, so images and `sources_raw/` (manual P
 - **QfG5 (1998)**: the icons are down to **Eye and Hand** in a border, plus a belt of items (keys 1-9) and a pop-up label on hover [web: manual]. The Sierra line goes: 6+ icons in 1990 to two in 1998.
 - **Our own** verb-panel captures of MI1 and Zak (V2, a different verb set: Push Pull Give Open Close Read Walk to Pick up What is Use Put on Take off Turn on Turn off).
 - Manuals for QfG1, QfG4, SQ4, KQ6 and LSL6 are downloaded in `sources_raw/` but not yet mined (QfG1 p. 6 has its own special-action bar).
-- Gaps: Full Throttle (verb coin), Broken Sword and Kyrandia cursors, Pajama Sam, Machinarium hints, Fate of Atlantis, DOTT. Only the Wikipedia full-screen shots exist for some of those.
+- **Steam store screenshots** (145 downloaded for 18 games, `screenshots/steam/`, local; crops in `cutouts/steam_*.png`). Only some show the interface:
+  - Verb list: Fate of Atlantis (nine verbs + inventory, status line on top), Simon the Sorcerer 25th (twelve verbs: Walk to, Look at, Open, Move, Consume, Pick up, Close, Use, Talk to, Remove, Wear, Give), DOTT classic mode.
+  - Icon bars: Gabriel Knight 1 (top bar always shown, inventory icons inside), KQ6 (bottom bar: inventory window, eye icon, ruby gem), Broken Sword 2 (inventory icons along the bottom edge), QfG5 (portrait, health/stamina/mana, belt 1-9, hand and latch icons; the compass, clock and speaking NPC's portrait on screen; the Eye shows up as a cursor over a looked-at object).
+  - **Child game: Putt-Putt** keeps its inventory in a car dashboard along the bottom (gauges, horn, a pocket shows the dog): the interface is part of the character's world.
+  - **Wordless: Machinarium** shows hints and wishes as picture thought bubbles over the scene; its other screenshots show no interface at all. Same for Samorost 1, Botanicula, Myst, Grim Fandango, Full Throttle Remastered, MI1 SE, Curse of Monkey Island and Pajama Sam (a store screenshot shows no UI, which is itself a note: the UI is hidden until needed).
+  - No QfG3 or QfG4 in-game bar in the store shots.
+- Gaps: Full Throttle (verb coin), Broken Sword and Kyrandia cursors, Pajama Sam, Machinarium hints, Fate of Atlantis, DOTT. Only the Wikipedia full-screen shots exist for some of those. Next sources to try: GOG store pages (Kyrandia, QfG 1-5), Internet Archive or YouTube longplay frames for QfG3/4, Full Throttle cursors.
 
 ## Questions per game (the UX template)
 - What are the actions and how many; is the choice visible, or hidden (right-click, cycling)?
