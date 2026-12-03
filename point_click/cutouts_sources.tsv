@@ -1,0 +1,8 @@
+file(s) in screenshots/cutouts/	family	game	source (images stay local, untracked)
+kq5_manual_icon_bar.png, kq5_manual_cursor_*.png, kq5_manual_cursors_*.png, kq5_manual_spread_11-13.png	sierra icon bar	King's Quest V (1990)	manual PDF https://www.mocagh.org/sierra/kq5-manual.pdf, pp. 20-25 (crops)
+kq5_icon_bar.png	sierra icon bar	King's Quest V	crop of the Wikipedia screenshot (screenshots/kq5_0.jpg)
+qfg3_special_action_bar_manual.png	sierra icon bar	Quest for Glory III (1992)	manual PDF https://www.mocagh.org/sierra/qfg3-manual.pdf, p. 6 (crop)
+qfg3_icon_bar_day.png, qfg3_icon_bar_night.png, qfg3_icon_*.png	sierra icon bar	Quest for Glory III	fan page https://bdferr.github.io/quest-for-glory3.html (icon art, upscaled)
+qfg5_manual_*.png	interface border, eye + hand only	Quest for Glory V (1998)	manual PDF https://www.mocagh.org/sierra/qfg5-manual.pdf, pp. 12-13 (crops)
+own_mi1_*.png	verb list	The Secret of Monkey Island (1990)	our own ScummVM capture, /repos/monkey_island_1/runs/ui
+own_zak_v2_*.png	verb list	Zak McKracken (1988)	our own capture, /repos/zak_mckracken/runs/ui2

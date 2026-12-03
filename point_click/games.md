@@ -29,6 +29,15 @@ Trend: 15 verbs, then 9, then 3, then 1-2; one designer argues the simpler inter
 - [seen] The Wikipedia shots show **little of the interface**. KQ5 shows the icon bar (always visible at the top: walk, eye, hand, talk, item, ...). The QfG3 shot has no icon bar at all (it is hidden until the cursor goes to the top edge [mem]); QfG4 shows a dialogue box only; the Broken Sword shot shows no cursor.
 - So for the UX study we need **our own screenshots** with the interface in view (icon bar shown, cursor in each mode, inventory, dialogue choices). That means running the games, starting with QfG3 once the data is found.
 
+## Cut-outs gathered (2026-12-03, local only, `screenshots/cutouts/`; sources in `../cutouts_sources.tsv`)
+Private study copies: the repo is public, so images and `sources_raw/` (manual PDFs, fan-page files) stay untracked. Publication question is open.
+- **KQ5 manual** (pp. 20-25): the full icon bar (walk, travel, look, action, talk, item, inventory, save/restore, stop, speed slider, help) and the five cursor shapes (walk, travel, look, action hand, talk mouth). The bar opens at the top of the screen; Tab cycles icons in keyboard mode [web: manual].
+- **QfG3**: the day and night icon bar (walk, eye, hand, mouth, special action, magic, item, inventory, system, help), the Special Action bar (run, sneak, sleep, character, hourglass, ?). Hidden until the cursor reaches the top edge. The "?" icon explains the others when passed over them [web: manual].
+- **QfG5 (1998)**: the icons are down to **Eye and Hand** in a border, plus a belt of items (keys 1-9) and a pop-up label on hover [web: manual]. The Sierra line goes: 6+ icons in 1990 to two in 1998.
+- **Our own** verb-panel captures of MI1 and Zak (V2, a different verb set: Push Pull Give Open Close Read Walk to Pick up What is Use Put on Take off Turn on Turn off).
+- Manuals for QfG1, QfG4, SQ4, KQ6 and LSL6 are downloaded in `sources_raw/` but not yet mined (QfG1 p. 6 has its own special-action bar).
+- Gaps: Full Throttle (verb coin), Broken Sword and Kyrandia cursors, Pajama Sam, Machinarium hints, Fate of Atlantis, DOTT. Only the Wikipedia full-screen shots exist for some of those.
+
 ## Questions per game (the UX template)
 - What are the actions and how many; is the choice visible, or hidden (right-click, cycling)?
 - How many clicks for pick up, use on, give, talk; what does the player see while it is pending?
