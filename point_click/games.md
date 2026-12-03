@@ -42,7 +42,14 @@ Private study copies: the repo is public, so images and `sources_raw/` (manual P
   - **Child game: Putt-Putt** keeps its inventory in a car dashboard along the bottom (gauges, horn, a pocket shows the dog): the interface is part of the character's world.
   - **Wordless: Machinarium** shows hints and wishes as picture thought bubbles over the scene; its other screenshots show no interface at all. Same for Samorost 1, Botanicula, Myst, Grim Fandango, Full Throttle Remastered, MI1 SE, Curse of Monkey Island and Pajama Sam (a store screenshot shows no UI, which is itself a note: the UI is hidden until needed).
   - No QfG3 or QfG4 in-game bar in the store shots.
-- Gaps: Full Throttle (verb coin), Broken Sword and Kyrandia cursors, Pajama Sam, Machinarium hints, Fate of Atlantis, DOTT. Only the Wikipedia full-screen shots exist for some of those. Next sources to try: GOG store pages (Kyrandia, QfG 1-5), Internet Archive or YouTube longplay frames for QfG3/4, Full Throttle cursors.
+- **YouTube longplay frames** (12-minute clips of six longplays, one frame per 10 s, `sources_raw/yt/<game>/frames/`; crops `cutouts/yt_*.png`; local only). Videos: QfG3 `cypkqZqvp3M` (DOS, Thief), QfG4 `AnoPmPxfXio`, Full Throttle `TsmLPns7KqE`, Broken Sword 1 `FoxJYK7vGpw`, Kyrandia 1 `qtdTvIPQSVA`, Pajama Sam 1 `T_nwZ2LduE4`.
+  - **QfG3**: the real icon bar at the top (walk, eye, hand, mouth, special action, magic (star), inventory, ...). Conversation: "Ask About:" menu with a topic list; speech in a framed box with the speaker's portrait. All text.
+  - **QfG4**: stone-tablet look: icon bar in stone, dialogue choices as a text list on a stone slab ("Greet Burgomeister / Tell About Yourself / Say Goodbye / Make Thief Sign / Enough Already"), all narration in stone boxes. The most text-heavy of the set.
+  - **Full Throttle**: the verb coin appears over the thing you click on: skull (look/talk), fist, boot, with a ribbon naming the object ("Bartender"). A big skull holds the inventory in its mouth. No words except the object name. [seen; which icon is which verb: [mem]]
+  - **Broken Sword 1**: conversation topics are **pictures** (a thumbs-up, a face) in a strip with left/right arrows and a counter ("1 of 2", "1 of 5"). The nearest thing to a wordless dialogue menu in the set.
+  - **Kyrandia 1**: no verbs at all. A bottom panel with a one-line status text that names what the cursor is over ("Brandon's home", "Apple placed."), an OPTIONS button, and a grid of ten inventory slots. The options screen has Voice / Text toggles.
+  - **Pajama Sam**: no persistent interface at all. The cursor does the work: a yellow starburst over a hotspot you can act on, arrows (with an object) at an edge that leads to another screen.
+- Gaps now: the Broken Sword and Full Throttle cursor shapes in the world, Machinarium's inventory and hint button, Putt-Putt and Pajama Sam menus, a single-cursor game's cursor states (Kyrandia, BS1 pointer changes), and verb-coin close-ups. Longplay clips at other time ranges will have them.
 
 ## Questions per game (the UX template)
 - What are the actions and how many; is the choice visible, or hidden (right-click, cycling)?
