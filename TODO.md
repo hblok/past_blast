@@ -15,6 +15,10 @@ To finish, from a checkout of `main` on a machine with `gh auth login` done:
 
 (needs a clean tree; runs `scripts/smoke.sh`, builds `vendor/past_blast-v3-<date>-<sha>.tar.gz` with `git archive`, then `gh release create v3 ... --repo hblok/past_blast`). Or create it in the browser at https://github.com/hblok/past_blast/releases/new with tag `v3`, target `main`, and the tarball from `scripts/release.sh v3` (without `--publish`) attached. Then delete this section.
 
+## Point-and-click interface study (started 2026-12-03, `point_click/`)
+
+Local, untracked images only (repo is public; publication question open). Next: find the QfG3 data (user thinks they own it) and take own ScummVM screenshots; more longplay clips for cursor states (BS1, Full Throttle) and Machinarium/Putt-Putt/Pajama Sam menus; mine the QfG1/QfG4/SQ4/KQ6/LSL6 manuals in `sources_raw/`; draft the article structure. Details: `point_click/games.md`, session note `/workspace/notes/2026-12-03-point-click-ux-study.md`.
+
 ## Other open items
 
 - **Adopt the new tools in another_world** (`reverse_eng/`): replace its copies (`regs_replay.py`, `capture_block.py`, `fn_coverage*.py`, `memdiff.py`, `recapture.py`, `dump_image.py`, ...) by the kit versions: add `image`/`replay.classes`/async-mask entries to its `game.json` (its masks: DS:5B04, DS:367C, 0x8BA7), pass `--game another_world`, port the three game-specific forced-input spellings (`pkend-N`, `pkendx-N`) as a local hook or drop them, re-run `recapture.py --list`. Verified equal on the existing captures (verdicts of 0x1868, 0x1c14, 0x1cd4, 0x1d94, 0xd62).
